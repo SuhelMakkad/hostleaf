@@ -1,0 +1,168 @@
+import {
+  bigint,
+  date,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+import { generateLabelId } from '@/utils/label';
+import { generateProjectId } from '@/utils/project-id';
+
+// Better Auth tables (user, session, account, verification, rate_limit).
+// Generated via `@better-auth/cli generate`; re-run after changing auth config.
+export * from './auth-schema';
+
+/**
+ * A site's access level, enforced by the site-server before it serves files:
+ *   - `public`  — served to anyone who can reach the host (the prior behavior).
+ *   - `private` — any logged-in user may view it.
+ *   - `shared`  — only the owner and the emails listed in `projectShares`.
+ *
+ * Order matters only for the UI selector, not semantically.
+ */
+export const VISIBILITIES = ['public', 'private', 'shared'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+
+/**
+ * One row per hosted site.
+ *
+ * `id` is a short, immutable nanoid that is the project's stable identity and
+ * its GCS object prefix (`gs://<bucket>/<id>/<path>`). It never changes, so
+ * hosted files never move.
+ *
+ * `subdomain` is the user-facing DNS label the site is served at
+ * (`https://<subdomain>.previews.hostleaf.cloud`). It is decoupled from `id`:
+ * users may choose it at creation (or get a random one) and rename it later
+ * without touching storage. The site-server resolves `subdomain -> id` to
+ * locate files. See PRD §6.
+ */
+export const projects = pgTable(
+  'projects',
+  {
+    id: text('id').primaryKey().$defaultFn(generateProjectId),
+    // Unique DNS label; defaults to the project id when the user doesn't pick
+    // one (handled at insert time). Mutable via project.updateSubdomain.
+    subdomain: text('subdomain').notNull(),
+    name: text('name').notNull(),
+    // Optional Notion-style page icon. Null means "no emoji" — callers fall back
+    // to the default Globe icon. Mutable via project.updateEmoji.
+    emoji: text('emoji'),
+    // Identity of the creator: the Better Auth user's email, stamped from the
+    // signed-in session at create time (see src/server/auth). Used to scope the
+    // dashboard to the owner and to attribute projects in the admin views.
+    owner: text('owner').notNull(),
+    // Access level the site-server enforces. Defaults to `public` so existing
+    // rows and new sites stay served-to-anyone unless the owner opts in to
+    // `private`/`shared`. Mutable via project.setVisibility.
+    visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('public'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('projects_owner_idx').on(table.owner),
+    uniqueIndex('projects_subdomain_idx').on(table.subdomain),
+  ]
+);
+
+export type Project = typeof projects.$inferSelect;
+export type NewProject = typeof projects.$inferInsert;
+
+/**
+ * Per-person view grants for `shared` projects. One row means `email` may view
+ * the site once signed in. Owner access is implicit (matched separately), so the
+ * owner need not appear here. Emails are stored lowercased so membership checks
+ * are exact. Cascades on project delete; `created_by` records who granted it.
+ */
+export const projectShares = pgTable(
+  'project_shares',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.email] }),
+    index('project_shares_email_idx').on(table.email),
+  ]
+);
+
+export type ProjectShare = typeof projectShares.$inferSelect;
+export type NewProjectShare = typeof projectShares.$inferInsert;
+
+/**
+ * User-defined labels for grouping projects. Each label belongs to the user who
+ * created it (`owner`, the Better Auth email — same form as `projects.owner`),
+ * so label namespaces are per-user: `name` is unique only within an owner
+ * (callers normalize case/whitespace first). `color` is one of a fixed preset
+ * (see src/common/constants/label.ts) and only tints the badge.
+ */
+export const labels = pgTable(
+  'labels',
+  {
+    id: text('id').primaryKey().$defaultFn(generateLabelId),
+    name: text('name').notNull(),
+    color: text('color').notNull(),
+    owner: text('owner').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('labels_owner_name_idx').on(table.owner, table.name),
+    index('labels_owner_idx').on(table.owner),
+  ]
+);
+
+/**
+ * Many-to-many join between projects and labels. Composite PK makes a
+ * (project, label) pair idempotent; both sides cascade so deleting a project or
+ * a label drops its assignments without orphan rows.
+ */
+export const projectLabels = pgTable(
+  'project_labels',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    labelId: text('label_id')
+      .notNull()
+      .references(() => labels.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.labelId] }),
+    index('project_labels_label_id_idx').on(table.labelId),
+  ]
+);
+
+export type Label = typeof labels.$inferSelect;
+export type NewLabel = typeof labels.$inferInsert;
+
+/**
+ * Daily rollup of hosted-site traffic, one row per (project, day). The Go
+ * site-server upserts into this asynchronously as it serves requests
+ * (`INSERT ... ON CONFLICT (project_id, day) DO UPDATE SET requests = ... + EXCLUDED...`),
+ * so the serving hot path never blocks on the dashboard DB.
+ *
+ * `projectId` is the project's immutable id (its GCS prefix). No FK to
+ * `projects` on purpose: this is an independent append-only rollup, so a flush
+ * can't fail because a project was deleted mid-batch. Stale rows for deleted
+ * projects are harmless (and filtered out when joined for display).
+ */
+export const projectTraffic = pgTable(
+  'project_traffic',
+  {
+    projectId: text('project_id').notNull(),
+    day: date('day').notNull(),
+    requests: bigint('requests', { mode: 'number' }).notNull().default(0),
+    bytes: bigint('bytes', { mode: 'number' }).notNull().default(0),
+  },
+  (table) => [
+    primaryKey({ columns: [table.projectId, table.day] }),
+    index('project_traffic_day_idx').on(table.day),
+  ]
+);
+
+export type ProjectTraffic = typeof projectTraffic.$inferSelect;

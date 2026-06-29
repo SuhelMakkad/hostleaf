@@ -1,0 +1,39 @@
+# Build context for the dashboard image is the monorepo (previews) root:
+#   docker build -f apps/dashboard/Dockerfile .
+# Docker reads the .dockerignore at the context root (this file), not the one
+# under apps/dashboard/. Keep the context small: ship source + lockfiles only;
+# the image reinstalls deps and rebuilds output from scratch.
+
+# VCS / local infra state (compose volumes, GCS emulator data)
+.git
+.gitignore
+.data
+
+# Dependencies — reinstalled in the deps stage
+**/node_modules
+
+# Build output / caches — rebuilt in the builder stage
+**/.next
+**/out
+**/build
+**/dist
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# Logs
+**/*.log
+
+# Local env overrides. The per-environment env/.env.<env> files ARE sent —
+# the build bakes one in via BUILD_COMMAND (build:staging / build:production).
+**/.env
+**/.env*.local
+**/*.local
+
+# The dashboard image doesn't need the Go site-server
+apps/site-server
+
+# Docs / editor / OS noise
+docs
+*.md
+**/*.pem
+.DS_Store

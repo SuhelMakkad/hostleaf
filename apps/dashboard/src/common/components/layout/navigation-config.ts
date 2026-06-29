@@ -1,0 +1,55 @@
+import type { LucideIcon } from 'lucide-react';
+import { FolderGit2, Gauge, Tags } from 'lucide-react';
+import { routes } from '@/constants/routes';
+
+export interface NavItem {
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** Patterns (exact, or `/*`-suffixed prefix) that mark this item active. */
+  activePatterns: string[];
+  /** When true, the item is only shown to users with the `admin` role. */
+  adminOnly?: boolean;
+}
+
+export interface NavGroup {
+  id: string;
+  title: string;
+  items: NavItem[];
+}
+
+/**
+ * Static top-level navigation. Role-gating/feature-flags can be layered on
+ * later (see cpg's navigation-config) — for now every item is always visible.
+ */
+export const navigationGroups: NavGroup[] = [
+  {
+    id: 'platform',
+    title: 'Platform',
+    items: [
+      {
+        id: 'projects',
+        label: 'Projects',
+        href: routes.home,
+        icon: FolderGit2,
+        activePatterns: [routes.home, '/projects/*'],
+      },
+      {
+        id: 'labels',
+        label: 'Labels',
+        href: routes.labels,
+        icon: Tags,
+        activePatterns: [routes.labels, '/labels/*'],
+      },
+      {
+        id: 'admin',
+        label: 'Admin',
+        href: routes.admin,
+        icon: Gauge,
+        activePatterns: [routes.admin, '/admin/*'],
+        adminOnly: true,
+      },
+    ],
+  },
+];

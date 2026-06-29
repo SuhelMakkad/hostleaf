@@ -1,0 +1,65 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from '@/components/ui/sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
+import { routes } from '@/constants/routes';
+import { authClient } from '@/lib/auth-client';
+import { initials } from '@/utils/initials';
+import { isActivePath } from '@/utils/nav-active';
+
+/**
+ * Signed-in user card pinned to the sidebar footer. Links to the profile page;
+ * collapses to just the avatar when the sidebar is in icon mode.
+ */
+export function SidebarUser() {
+  const pathname = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const { data: session, isPending } = authClient.useSession();
+
+  if (isPending) {
+    return (
+      <div className="flex items-center gap-2 p-2">
+        <Skeleton className="size-8 shrink-0 rounded-full" />
+        <div className="flex flex-col gap-1 group-data-[collapsible=icon]:hidden">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-32" />
+        </div>
+      </div>
+    );
+  }
+  if (!session) {
+    return null;
+  }
+
+  const { name, email } = session.user;
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          render={<Link href={routes.profile} />}
+          isActive={isActivePath(pathname, [routes.profile])}
+          tooltip={name || email}
+          onClick={() => setOpenMobile(false)}
+        >
+          <Avatar className="size-8">
+            <AvatarFallback className="text-xs">{initials(name || email)}</AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">
+            {name && <span className="truncate text-sm font-medium">{name}</span>}
+            <span className="truncate text-xs text-muted-foreground">{email}</span>
+          </div>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
+  );
+}

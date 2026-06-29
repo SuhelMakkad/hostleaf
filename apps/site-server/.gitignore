@@ -1,0 +1,9 @@
+# Compiled server binary
+/site-server
+
+# Locally installed dev tools (golangci-lint) and build output
+/bin/
+
+# Test coverage artifacts
+cover.out
+cover.html

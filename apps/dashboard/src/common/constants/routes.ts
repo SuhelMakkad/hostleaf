@@ -1,0 +1,16 @@
+/** Centralized app routes so links/active-state matching share one source. */
+export const routes = {
+  home: '/',
+  login: '/login',
+  signup: '/signup',
+  profile: '/profile',
+  labels: '/labels',
+  admin: '/admin',
+  adminUsers: '/admin/users',
+  adminProjects: '/admin/projects',
+  project: (id: string) => `/projects/${id}`,
+  projectEdit: (id: string) => `/projects/${id}/edit`,
+} as const;
+
+/** Max number of recent projects surfaced in the sidebar nav group. */
+export const RECENT_PROJECTS_LIMIT = 6;
