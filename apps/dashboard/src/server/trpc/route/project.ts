@@ -1,16 +1,18 @@
 import { z } from 'zod';
-import { MAX_FILE_BYTES } from '@/lib/storage';
+import { MAX_FILE_BYTES, MAX_UPLOAD_FILES } from '@/lib/storage';
 import { VISIBILITIES } from '@/server/db/schema';
 import {
   addProjectShare,
   checkSubdomain,
   createProject,
+  createProjectUploadUrls,
   deleteProject,
   deleteProjectFile,
   getProjectById,
   listProjectFiles,
   listProjects,
   listProjectShares,
+  purgeProjectUploads,
   readProjectFile,
   removeProjectShare,
   renameProjectFile,
@@ -154,6 +156,42 @@ export const projectRouter = createTRPCRouter({
   files: userProcedure
     .input(idInput)
     .query(({ ctx, input }) => listProjectFiles({ id: input.id, actor: actorOf(ctx) })),
+
+  // Issue presigned PUT URLs for a direct-to-store upload. The client expands
+  // any .zip locally, then PUTs each file straight to the object store —
+  // bypassing the dashboard for the bytes. Validation (path/extension/count/
+  // per-file size) happens here at presign time.
+  createUploadUrls: userProcedure
+    .input(
+      z.object({
+        id: z.string().min(1),
+        files: z
+          .array(
+            z.object({
+              path: z.string().min(1).max(1024),
+              size: z.number().int().nonnegative().max(MAX_FILE_BYTES),
+            })
+          )
+          .min(1)
+          .max(MAX_UPLOAD_FILES),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      createProjectUploadUrls({ id: input.id, files: input.files, actor: actorOf(ctx) })
+    ),
+
+  // Invalidate the edge cache for paths the client just uploaded directly. Best
+  // effort — the content cache TTL is the backstop.
+  purgeUploads: userProcedure
+    .input(
+      z.object({
+        id: z.string().min(1),
+        paths: z.array(z.string().min(1).max(1024)).min(1).max(MAX_UPLOAD_FILES),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      purgeProjectUploads({ id: input.id, paths: input.paths, actor: actorOf(ctx) })
+    ),
 
   deleteFile: userProcedure
     .input(z.object({ id: z.string().min(1), path: z.string().min(1).max(1024) }))

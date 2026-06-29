@@ -7,9 +7,11 @@ import { projects } from '@/server/db/schema';
 export const runtime = 'nodejs';
 
 /**
- * Upload static files into a project's GCS prefix.
+ * Upload static files into a project's storage prefix (server-proxied fallback).
  *
- * Accepts `multipart/form-data` with one or more `file` parts. Each part's
+ * The dashboard's dropzone now uploads directly to the object store via
+ * presigned URLs; this route is kept as a fallback for programmatic/multipart
+ * clients. Accepts `multipart/form-data` with one or more `file` parts. Each part's
  * relative path is taken from a sibling `path` part (added in matching order by
  * the client for folder uploads / `webkitRelativePath`), falling back to the
  * part's filename. A `.zip` part is expanded in-process and its entries are

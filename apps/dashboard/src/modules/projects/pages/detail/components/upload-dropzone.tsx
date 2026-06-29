@@ -1,6 +1,7 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { unzipSync } from 'fflate';
 import { FolderUp, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRef, useState } from 'react';
@@ -14,43 +15,71 @@ interface PickedFile {
   path: string;
 }
 
+/** A single file ready to PUT directly to the object store. */
+interface UploadItem {
+  path: string;
+  /** Always a Blob (a File is a Blob; zip entries are wrapped in one). */
+  body: Blob;
+  size: number;
+}
+
 export function UploadDropzone({ projectId }: { projectId: string }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const createUploadUrls = useMutation(trpc.project.createUploadUrls.mutationOptions());
+  const purgeUploads = useMutation(trpc.project.purgeUploads.mutationOptions());
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  const upload = async (files: PickedFile[]) => {
-    if (files.length === 0) {
+  /**
+   * Upload picked files directly to the object store. Any `.zip` is expanded in
+   * the browser, then the server issues presigned PUT URLs (validating path /
+   * type / size) and the bytes go straight to the store — never through the
+   * dashboard. Finally the edge cache for the new paths is purged.
+   */
+  const upload = async (picked: PickedFile[]) => {
+    let items: UploadItem[];
+    try {
+      items = await expandPicked(picked);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not read the upload.');
+      return;
+    }
+    if (items.length === 0) {
       toast.error('No files found to upload.');
       return;
     }
+
     setUploading(true);
-    const form = new FormData();
-    for (const { file, path } of files) {
-      form.append('file', file);
-      form.append('path', path);
-    }
     try {
-      const res = await fetch(`/api/projects/${projectId}/upload`, {
-        method: 'POST',
-        body: form,
+      // Presigned PUT URLs come back in the same order as the files sent.
+      const targets = await createUploadUrls.mutateAsync({
+        id: projectId,
+        files: items.map((it) => ({ path: it.path, size: it.size })),
       });
-      const body = (await res.json().catch(() => ({}))) as {
-        uploaded?: number;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(body.error ?? 'Upload failed.');
-      }
-      await queryClient.invalidateQueries(trpc.project.files.queryFilter({ id: projectId }));
-      toast.success(
-        `Uploaded ${body.uploaded ?? files.length} file${
-          (body.uploaded ?? files.length) === 1 ? '' : 's'
-        }.`
+
+      await Promise.all(
+        targets.map(async (target, i) => {
+          const res = await fetch(target.url, {
+            method: 'PUT',
+            headers: { 'content-type': target.contentType },
+            body: items[i].body,
+          });
+          if (!res.ok) {
+            throw new Error(`Failed to upload "${target.path}" (${res.status}).`);
+          }
+        })
       );
+
+      // Best-effort: drop the new paths from the edge cache so they serve fresh.
+      await purgeUploads
+        .mutateAsync({ id: projectId, paths: targets.map((t) => t.path) })
+        .catch(() => {});
+
+      await queryClient.invalidateQueries(trpc.project.files.queryFilter({ id: projectId }));
+      toast.success(`Uploaded ${items.length} file${items.length === 1 ? '' : 's'}.`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -135,6 +164,72 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
       />
     </div>
   );
+}
+
+const isZip = (name: string, relPath: string) => /\.zip$/i.test(name) || /\.zip$/i.test(relPath);
+
+/**
+ * Turn picked files into a flat list of upload items, expanding any `.zip` in
+ * the browser (its entries are uploaded individually under the project prefix).
+ * Mirrors the previous server-side expansion so behavior is unchanged.
+ */
+async function expandPicked(picked: PickedFile[]): Promise<UploadItem[]> {
+  const out: UploadItem[] = [];
+  for (const { file, path } of picked) {
+    if (isZip(file.name, path)) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      out.push(...expandZip(bytes));
+    } else {
+      out.push({ path, body: file, size: file.size });
+    }
+  }
+  return out;
+}
+
+/** Expand a zip archive into upload items, skipping directory entries and cruft. */
+function expandZip(data: Uint8Array): UploadItem[] {
+  const entries = unzipSync(data);
+  const out: { path: string; bytes: Uint8Array }[] = [];
+  for (const [name, bytes] of Object.entries(entries)) {
+    // Directory entries have a trailing slash and empty contents.
+    if (name.endsWith('/') || bytes.byteLength === 0) continue;
+    // Drop common macOS/zip cruft that would otherwise be served.
+    if (name.startsWith('__MACOSX/') || /(^|\/)\.DS_Store$/.test(name)) continue;
+    out.push({ path: name, bytes });
+  }
+  if (out.length === 0) {
+    throw new Error('The zip archive contained no usable files.');
+  }
+  // Zipping a folder nests every entry under that folder's name. Strip the
+  // shared root segment so the folder's contents land at the project root.
+  const root = commonRootFolder(out.map((f) => f.path));
+  const prefix = root ? `${root}/` : '';
+  return out.map((f) => ({
+    path: prefix ? f.path.slice(prefix.length) : f.path,
+    // Copy into a fresh ArrayBuffer so the Blob part is a plain ArrayBuffer
+    // (fflate's view may be backed by a non-transferable buffer).
+    body: new Blob([toArrayBuffer(f.bytes)]),
+    size: f.bytes.byteLength,
+  }));
+}
+
+/** Copy a byte view into a standalone ArrayBuffer (a valid BlobPart). */
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const ab = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(ab).set(bytes);
+  return ab;
+}
+
+/**
+ * Return the single top-level folder shared by every path, or null if the
+ * entries don't all live under one common root.
+ */
+function commonRootFolder(paths: string[]): string | null {
+  const first = paths[0];
+  const slash = first.indexOf('/');
+  if (slash === -1) return null;
+  const root = first.slice(0, slash);
+  return paths.every((p) => p.startsWith(`${root}/`)) ? root : null;
 }
 
 /**

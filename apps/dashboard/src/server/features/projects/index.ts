@@ -1,14 +1,17 @@
 import { TRPCError } from '@trpc/server';
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
-import { purgeSubdomainCache } from '@/lib/site-server';
+import { purgeSiteContent, purgeSubdomainCache } from '@/lib/site-server';
 import {
   deleteFile,
   deleteProjectFiles,
   listFiles,
   moveFile,
+  presignUploads,
   readFile,
   UploadError,
   uploadFiles,
+  type PresignedUpload,
+  type PresignInput,
 } from '@/lib/storage';
 import { db } from '@/server/db';
 import {
@@ -379,9 +382,10 @@ export const deleteProjectFile = async (input: {
   path: string;
   actor: Actor;
 }): Promise<{ id: string; path: string }> => {
-  await requireProjectAccess(input.id, input.actor);
+  const project = await requireProjectAccess(input.id, input.actor);
   try {
     await deleteFile(input.id, input.path);
+    await purgeSiteContent(project.subdomain, [input.path]);
   } catch (err) {
     if (err instanceof UploadError) {
       throw new TRPCError({ code: 'BAD_REQUEST', message: err.message });
@@ -391,12 +395,13 @@ export const deleteProjectFile = async (input: {
   return { id: input.id, path: input.path };
 };
 
-// GCS surfaces a missing object as an ApiError carrying `code: 404`.
-const isNotFound = (err: unknown): boolean =>
-  typeof err === 'object' &&
-  err !== null &&
-  'code' in err &&
-  (err as { code: unknown }).code === 404;
+// The S3 client surfaces a missing object as an error named NoSuchKey/NotFound
+// (or carrying a 404 status), depending on the operation and the back-end.
+const isNotFound = (err: unknown): boolean => {
+  if (typeof err !== 'object' || err === null) return false;
+  const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return e.name === 'NoSuchKey' || e.name === 'NotFound' || e.$metadata?.httpStatusCode === 404;
+};
 
 export const readProjectFile = async (input: { id: string; path: string; actor: Actor }) => {
   await requireProjectAccess(input.id, input.actor);
@@ -419,9 +424,10 @@ export const saveProjectFile = async (input: {
   content: string;
   actor: Actor;
 }): Promise<{ id: string; path: string }> => {
-  await requireProjectAccess(input.id, input.actor);
+  const project = await requireProjectAccess(input.id, input.actor);
   try {
     await uploadFiles(input.id, [{ path: input.path, data: Buffer.from(input.content, 'utf-8') }]);
+    await purgeSiteContent(project.subdomain, [input.path]);
   } catch (err) {
     if (err instanceof UploadError) {
       throw new TRPCError({ code: 'BAD_REQUEST', message: err.message });
@@ -437,9 +443,12 @@ export const renameProjectFile = async (input: {
   toPath: string;
   actor: Actor;
 }): Promise<{ id: string; from: string; to: string }> => {
-  await requireProjectAccess(input.id, input.actor);
+  const project = await requireProjectAccess(input.id, input.actor);
   try {
     const { from, to } = await moveFile(input.id, input.fromPath, input.toPath);
+    // Both the old and new URL change at the edge — purge them so the move is
+    // visible immediately instead of after the cache TTL.
+    await purgeSiteContent(project.subdomain, [from, to]);
     return { id: input.id, from, to };
   } catch (err) {
     if (err instanceof UploadError) {
@@ -450,4 +459,40 @@ export const renameProjectFile = async (input: {
     }
     throw err;
   }
+};
+
+/**
+ * Issue presigned PUT URLs so the browser uploads files straight to the object
+ * store, bypassing the dashboard for the bytes. Gates on project access, then
+ * delegates validation (path/extension/count/size) to {@link presignUploads}.
+ */
+export const createProjectUploadUrls = async (input: {
+  id: string;
+  files: PresignInput[];
+  actor: Actor;
+}): Promise<PresignedUpload[]> => {
+  await requireProjectAccess(input.id, input.actor);
+  try {
+    return await presignUploads(input.id, input.files);
+  } catch (err) {
+    if (err instanceof UploadError) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: err.message });
+    }
+    throw err;
+  }
+};
+
+/**
+ * Invalidate the edge cache for a project's just-uploaded paths. Called by the
+ * client after its direct-to-store PUTs complete, so the new content is served
+ * immediately instead of after the cache TTL. Best-effort (never throws).
+ */
+export const purgeProjectUploads = async (input: {
+  id: string;
+  paths: string[];
+  actor: Actor;
+}): Promise<{ id: string }> => {
+  const project = await requireProjectAccess(input.id, input.actor);
+  await purgeSiteContent(project.subdomain, input.paths);
+  return { id: input.id };
 };
