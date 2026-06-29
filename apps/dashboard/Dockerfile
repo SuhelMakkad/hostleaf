@@ -24,11 +24,15 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ARG BUILD_COMMAND=build:staging
 
 # Next collects route data during build, so server-side env validation needs
-# non-secret placeholders. Real runtime values are injected by Kubernetes/Vault.
+# non-secret placeholders. Real runtime values are injected by the platform
+# (Railway env / secrets).
 RUN DATABASE_URL=postgres://previews:previews@localhost:5432/previews \
   APP_URL=http://localhost:3000 \
   BETTER_AUTH_SECRET=build-placeholder-secret-min-32-chars \
-  GCS_BUCKET=build-placeholder-bucket \
+  STORAGE_ENDPOINT=http://localhost:9000 \
+  STORAGE_BUCKET=build-placeholder-bucket \
+  STORAGE_ACCESS_KEY_ID=build-placeholder \
+  STORAGE_SECRET_ACCESS_KEY=build-placeholder \
   pnpm --filter dashboard ${BUILD_COMMAND}
 
 # ---- runner: minimal runtime image ----

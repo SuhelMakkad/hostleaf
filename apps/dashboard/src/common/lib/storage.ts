@@ -1,28 +1,37 @@
 import 'server-only';
 import path from 'node:path';
-import { Storage } from '@google-cloud/storage';
+import {
+  CopyObjectCommand,
+  DeleteObjectCommand,
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { env } from '@/utils/env';
 
-// In-cluster: Workload Identity supplies ambient credentials (no JSON keys).
-// Locally: GCS_API_ENDPOINT points at the fake-gcs-server emulator, which
-// needs no credentials at all — so we skip auth when an endpoint is set.
-let client: Storage | null = null;
+// Hosted sites live in an S3-compatible object store — Cloudflare R2 in
+// production, MinIO locally. The same code path targets both; only the
+// endpoint/credentials differ (see STORAGE_* env). Lazily constructed so the
+// client isn't built at import time (keeps test/build environments clean).
+let client: S3Client | null = null;
 
-const gcs = () =>
-  (client ??= new Storage(
-    env.GCS_API_ENDPOINT
-      ? {
-          apiEndpoint: env.GCS_API_ENDPOINT,
-          projectId: env.GCS_PROJECT_ID ?? 'previews-local',
-          // The emulator has no IAM; opt out of credential discovery so the
-          // client doesn't try to reach the GCP metadata server.
-          useAuthWithCustomEndpoint: false,
-        }
-      : { projectId: env.GCS_PROJECT_ID }
-  ));
+const s3 = () =>
+  (client ??= new S3Client({
+    endpoint: env.STORAGE_ENDPOINT,
+    region: env.STORAGE_REGION,
+    // Path-style is required for MinIO and accepted by R2.
+    forcePathStyle: env.STORAGE_FORCE_PATH_STYLE,
+    credentials: {
+      accessKeyId: env.STORAGE_ACCESS_KEY_ID,
+      secretAccessKey: env.STORAGE_SECRET_ACCESS_KEY,
+    },
+  }));
 
-/** The bucket backing all hosted sites: gs://<bucket>/<id>/<path>. */
-export const previewsBucket = () => gcs().bucket(env.GCS_BUCKET);
+const BUCKET = () => env.STORAGE_BUCKET;
 
 // --- Upload constraints (PRD §6/§8) ------------------------------------------
 
@@ -172,8 +181,30 @@ export function safeRelativePath(input: string): string {
   return normalized;
 }
 
-/** The GCS object key for a file within a project: `<id>/<path>`. */
+/** The object key for a file within a project: `<id>/<path>`. */
 const objectKey = (projectId: string, relPath: string) => `${projectId}/${relPath}`;
+
+/** Whether an object exists, distinguishing a real 404 from other errors. */
+async function objectExists(key: string): Promise<boolean> {
+  try {
+    await s3().send(new HeadObjectCommand({ Bucket: BUCKET(), Key: key }));
+    return true;
+  } catch (err) {
+    if (isNotFound(err)) return false;
+    throw err;
+  }
+}
+
+/** True for the S3 "object does not exist" error across SDK/back-end variants. */
+function isNotFound(err: unknown): boolean {
+  if (typeof err !== 'object' || err === null) return false;
+  const e = err as { name?: string; $metadata?: { httpStatusCode?: number } };
+  return e.name === 'NotFound' || e.name === 'NoSuchKey' || e.$metadata?.httpStatusCode === 404;
+}
+
+// Default lifetime for a presigned upload URL — long enough to push a large
+// asset over a slow link, short enough to bound a leaked URL's usefulness.
+const PRESIGN_EXPIRES_SECONDS = 10 * 60;
 
 export interface UploadInput {
   /** Project-relative path, e.g. "index.html" or "assets/app.js". */
@@ -182,7 +213,7 @@ export interface UploadInput {
 }
 
 export interface HostedFile {
-  /** Project-relative path (the GCS key with the `<id>/` prefix stripped). */
+  /** Project-relative path (the object key with the `<id>/` prefix stripped). */
   path: string;
   size: number;
   contentType: string;
@@ -229,33 +260,117 @@ export async function uploadFiles(
     return { relPath, data: f.data };
   });
 
-  const bucket = previewsBucket();
   await Promise.all(
     prepared.map(({ relPath, data }) =>
-      bucket.file(objectKey(projectId, relPath)).save(Buffer.from(data), {
-        resumable: false,
-        contentType: contentTypeFor(relPath),
-      })
+      s3().send(
+        new PutObjectCommand({
+          Bucket: BUCKET(),
+          Key: objectKey(projectId, relPath),
+          Body: Buffer.from(data),
+          ContentType: contentTypeFor(relPath),
+        })
+      )
     )
   );
 
   return { uploaded: prepared.length };
 }
 
+export interface PresignInput {
+  /** Project-relative path, e.g. "index.html" or "assets/app.js". */
+  path: string;
+  /** Declared byte length — pinned into the presigned URL so the upload must
+   * match it exactly (over-large or truncated bodies are rejected by R2). */
+  size: number;
+}
+
+export interface PresignedUpload {
+  /** The validated, prefix-relative path the client should report back. */
+  path: string;
+  /** Presigned PUT URL — the browser uploads the file bytes directly here. */
+  url: string;
+  /** Header the client MUST send with the PUT (it is part of the signature). */
+  contentType: string;
+}
+
+/**
+ * Issue presigned PUT URLs so the browser uploads files straight to the object
+ * store, bypassing the dashboard for the bytes. Validates count, per-file size,
+ * path safety, and extension up front — identical rules to {@link uploadFiles} —
+ * then pins Content-Type and Content-Length into each signature so a client
+ * can't smuggle a different type or an over-large body past the declared size.
+ */
+export async function presignUploads(
+  projectId: string,
+  files: PresignInput[]
+): Promise<PresignedUpload[]> {
+  if (files.length === 0) {
+    throw new UploadError('No files to upload.');
+  }
+  if (files.length > MAX_UPLOAD_FILES) {
+    throw new UploadError(
+      `Too many files in one upload (${files.length}); max is ${MAX_UPLOAD_FILES}.`
+    );
+  }
+
+  return Promise.all(
+    files.map(async (f) => {
+      const relPath = safeRelativePath(f.path);
+      if (!Number.isFinite(f.size) || f.size < 0) {
+        throw new UploadError(`Invalid size for "${relPath}".`);
+      }
+      if (f.size > MAX_FILE_BYTES) {
+        throw new UploadError(
+          `"${relPath}" is too large (${(f.size / 1024 / 1024).toFixed(1)} MiB); max is ${MAX_FILE_BYTES / 1024 / 1024} MiB.`
+        );
+      }
+      const contentType = contentTypeFor(relPath);
+      const url = await getSignedUrl(
+        s3(),
+        new PutObjectCommand({
+          Bucket: BUCKET(),
+          Key: objectKey(projectId, relPath),
+          ContentType: contentType,
+          ContentLength: f.size,
+        }),
+        { expiresIn: PRESIGN_EXPIRES_SECONDS }
+      );
+      return { path: relPath, url, contentType };
+    })
+  );
+}
+
+/**
+ * List every object key under a prefix, following pagination tokens until the
+ * store reports no more. Returns the raw S3 object summaries.
+ */
+async function listObjects(prefix?: string) {
+  const out: { Key?: string; Size?: number; LastModified?: Date }[] = [];
+  let token: string | undefined;
+  do {
+    const res = await s3().send(
+      new ListObjectsV2Command({ Bucket: BUCKET(), Prefix: prefix, ContinuationToken: token })
+    );
+    if (res.Contents) out.push(...res.Contents);
+    token = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (token);
+  return out;
+}
+
 /** List every hosted file in a project, sorted by path. */
 export async function listFiles(projectId: string): Promise<HostedFile[]> {
   const prefix = `${projectId}/`;
-  const [objects] = await previewsBucket().getFiles({ prefix });
+  const objects = await listObjects(prefix);
   return objects
     .map((o) => {
-      const size =
-        typeof o.metadata.size === 'string' ? Number(o.metadata.size) : (o.metadata.size ?? 0);
-      const updated = o.metadata.updated ?? o.metadata.timeCreated;
+      const name = o.Key ?? '';
       return {
-        path: o.name.slice(prefix.length),
-        size: Number.isFinite(size) ? size : 0,
-        contentType: o.metadata.contentType ?? contentTypeFor(o.name),
-        updatedAt: updated ? new Date(updated) : null,
+        path: name.slice(prefix.length),
+        size: typeof o.Size === 'number' ? o.Size : 0,
+        // ListObjectsV2 omits Content-Type; derive it from the extension. The
+        // editor and serving layer rely on extension anyway.
+        contentType: contentTypeFor(name),
+        updatedAt: o.LastModified ?? null,
       } satisfies HostedFile;
     })
     .filter((f) => f.path.length > 0)
@@ -278,16 +393,15 @@ export interface ProjectStorage {
  * rollup if the bucket grows large.
  */
 export async function usageByProject(): Promise<ProjectStorage[]> {
-  const [objects] = await previewsBucket().getFiles();
+  const objects = await listObjects();
   const byProject = new Map<string, ProjectStorage>();
 
   for (const o of objects) {
-    const slash = o.name.indexOf('/');
+    const name = o.Key ?? '';
+    const slash = name.indexOf('/');
     if (slash <= 0) continue; // skip stray root-level objects
-    const projectId = o.name.slice(0, slash);
-    const rawSize =
-      typeof o.metadata.size === 'string' ? Number(o.metadata.size) : (o.metadata.size ?? 0);
-    const size = Number.isFinite(rawSize) ? rawSize : 0;
+    const projectId = name.slice(0, slash);
+    const size = typeof o.Size === 'number' ? o.Size : 0;
 
     const entry = byProject.get(projectId) ?? { projectId, bytes: 0, files: 0 };
     entry.bytes += size;
@@ -306,10 +420,10 @@ export async function usageByProject(): Promise<ProjectStorage[]> {
  */
 export async function readFile(projectId: string, relPath: string): Promise<FileContent> {
   const safe = safeRelativePath(relPath);
-  const file = previewsBucket().file(objectKey(projectId, safe));
-  const [meta] = await file.getMetadata();
-  const size = typeof meta.size === 'string' ? Number(meta.size) : (meta.size ?? 0);
-  const contentType = meta.contentType ?? contentTypeFor(safe);
+  const key = objectKey(projectId, safe);
+  const head = await s3().send(new HeadObjectCommand({ Bucket: BUCKET(), Key: key }));
+  const size = typeof head.ContentLength === 'number' ? head.ContentLength : 0;
+  const contentType = head.ContentType ?? contentTypeFor(safe);
 
   if (!isEditable(safe)) {
     return { path: safe, editable: false, content: null, size, contentType };
@@ -317,14 +431,16 @@ export async function readFile(projectId: string, relPath: string): Promise<File
   if (size > MAX_FILE_BYTES) {
     throw new UploadError(`"${safe}" is too large to edit.`);
   }
-  const [buf] = await file.download();
-  return { path: safe, editable: true, content: buf.toString('utf-8'), size, contentType };
+  const obj = await s3().send(new GetObjectCommand({ Bucket: BUCKET(), Key: key }));
+  const content = (await obj.Body?.transformToString('utf-8')) ?? '';
+  return { path: safe, editable: true, content, size, contentType };
 }
 
 /** Delete a single file from a project (path is validated before deletion). */
 export async function deleteFile(projectId: string, relPath: string): Promise<void> {
   const safe = safeRelativePath(relPath);
-  await previewsBucket().file(objectKey(projectId, safe)).delete({ ignoreNotFound: true });
+  // DeleteObject is idempotent — a missing key is not an error.
+  await s3().send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: objectKey(projectId, safe) }));
 }
 
 /**
@@ -341,19 +457,43 @@ export async function moveFile(
   const to = safeRelativePath(toPath);
   if (from === to) return { from, to };
 
-  const bucket = previewsBucket();
-  const dest = bucket.file(objectKey(projectId, to));
-  const [exists] = await dest.exists();
-  if (exists) {
+  const fromKey = objectKey(projectId, from);
+  const toKey = objectKey(projectId, to);
+  if (await objectExists(toKey)) {
     throw new UploadError(`A file already exists at "${to}".`);
   }
 
-  await bucket.file(objectKey(projectId, from)).move(dest);
-  await dest.setMetadata({ contentType: contentTypeFor(to) });
+  // S3 has no atomic move: copy then delete the source. REPLACE the metadata so
+  // the content-type is refreshed in case the extension changed on rename.
+  await s3().send(
+    new CopyObjectCommand({
+      Bucket: BUCKET(),
+      Key: toKey,
+      CopySource: encodeS3Source(BUCKET(), fromKey),
+      ContentType: contentTypeFor(to),
+      MetadataDirective: 'REPLACE',
+    })
+  );
+  await s3().send(new DeleteObjectCommand({ Bucket: BUCKET(), Key: fromKey }));
   return { from, to };
 }
 
-/** Remove a project's entire prefix from GCS. Safe to call when empty. */
+/** Build a CopyObject `CopySource`, URL-encoding each path segment. */
+function encodeS3Source(bucket: string, key: string): string {
+  return `${bucket}/${key}`.split('/').map(encodeURIComponent).join('/');
+}
+
+/** Remove a project's entire prefix from the store. Safe to call when empty. */
 export async function deleteProjectFiles(projectId: string): Promise<void> {
-  await previewsBucket().deleteFiles({ prefix: `${projectId}/`, force: true });
+  const objects = await listObjects(`${projectId}/`);
+  // DeleteObjects accepts at most 1000 keys per request.
+  for (let i = 0; i < objects.length; i += 1000) {
+    const chunk = objects.slice(i, i + 1000);
+    await s3().send(
+      new DeleteObjectsCommand({
+        Bucket: BUCKET(),
+        Delete: { Objects: chunk.map((o) => ({ Key: o.Key! })), Quiet: true },
+      })
+    );
+  }
 }
