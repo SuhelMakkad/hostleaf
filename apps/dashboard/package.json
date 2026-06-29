@@ -14,8 +14,6 @@
     "test": "vitest",
     "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,css,md}\"",
-    "format:fix": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css,md}\"",
     "db:push": "dotenv -e env/.env.local drizzle-kit push",
     "db:generate": "dotenv -e env/.env.local drizzle-kit generate",
     "db:migrate": "dotenv -e env/.env.local drizzle-kit migrate",
@@ -68,7 +66,6 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@tailwindcss/postcss": "^4",
     "@tailwindcss/typography": "^0.5.19",
     "@testing-library/jest-dom": "^6.9.1",
@@ -85,8 +82,6 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
     "jsdom": "^28.1.0",
-    "prettier": "^3.8.3",
-    "prettier-plugin-tailwindcss": "^0.7.2",
     "shadcn": "^4.4.0",
     "tailwindcss": "^4",
     "tsx": "^4.21.0",

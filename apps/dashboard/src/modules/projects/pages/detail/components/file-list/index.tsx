@@ -1,9 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, ExternalLink, FileText, Folder, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useTRPC } from '@/components/providers/trpc';
 import { Button } from '@workspace/ui/components/button';
 import {
   Empty,
@@ -21,6 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
+import { ChevronRight, ExternalLink, FileText, Folder, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useTRPC } from '@/components/providers/trpc';
 import { formatBytes, formatRelativeTime } from '@/utils/format';
 import { siteUrl } from '@/utils/site-url';
 import { DeleteFileDialog } from './delete-file-dialog';

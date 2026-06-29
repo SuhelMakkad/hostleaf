@@ -1,8 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Tags } from 'lucide-react';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   Empty,
   EmptyDescription,
@@ -11,6 +9,8 @@ import {
   EmptyTitle,
 } from '@workspace/ui/components/empty';
 import { Skeleton } from '@workspace/ui/components/skeleton';
+import { Tags } from 'lucide-react';
+import { useTRPC } from '@/components/providers/trpc';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import { DeleteLabelDialog } from './components/delete-label-dialog';
 import { NewLabelDialog } from './components/new-label-dialog';

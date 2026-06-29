@@ -1,10 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Globe } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -14,6 +10,10 @@ import {
   SidebarMenuSkeleton,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
+import { Globe } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useTRPC } from '@/components/providers/trpc';
 import { RECENT_PROJECTS_LIMIT, routes } from '@/constants/routes';
 
 /**

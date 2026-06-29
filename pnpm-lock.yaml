@@ -6,7 +6,17 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      '@ianvs/prettier-plugin-sort-imports':
+        specifier: ^4.7.1
+        version: 4.7.1(prettier@3.8.5)
+      prettier:
+        specifier: ^3.8.3
+        version: 3.8.5
+      prettier-plugin-tailwindcss:
+        specifier: ^0.7.2
+        version: 0.7.4(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.8.5))(@trivago/prettier-plugin-sort-imports@6.0.2(prettier@3.8.5))(prettier@3.8.5)
 
   apps/dashboard:
     dependencies:
@@ -137,9 +147,6 @@ importers:
         specifier: ^4.3.6
         version: 4.4.3
     devDependencies:
-      '@ianvs/prettier-plugin-sort-imports':
-        specifier: ^4.7.1
-        version: 4.7.1(prettier@3.8.5)
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.1
@@ -188,12 +195,6 @@ importers:
       jsdom:
         specifier: ^28.1.0
         version: 28.1.0(@noble/hashes@2.2.0)
-      prettier:
-        specifier: ^3.8.3
-        version: 3.8.5
-      prettier-plugin-tailwindcss:
-        specifier: ^0.7.2
-        version: 0.7.4(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.8.5))(@trivago/prettier-plugin-sort-imports@6.0.2(prettier@3.8.5))(prettier@3.8.5)
       shadcn:
         specifier: ^4.4.0
         version: 4.11.1(typescript@5.9.3)

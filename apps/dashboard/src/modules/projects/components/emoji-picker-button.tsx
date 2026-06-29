@@ -1,10 +1,14 @@
 'use client';
 
+import { Button } from '@workspace/ui/components/button';
+import {
+  EmojiPicker,
+  EmojiPickerContent,
+  EmojiPickerSearch,
+} from '@workspace/ui/components/emoji-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/components/popover';
 import { Globe, X } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@workspace/ui/components/button';
-import { EmojiPicker, EmojiPickerContent, EmojiPickerSearch } from '@workspace/ui/components/emoji-picker';
-import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/components/popover';
 import { cn } from '@/utils/cn';
 
 /**

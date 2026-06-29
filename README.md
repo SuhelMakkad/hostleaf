@@ -75,12 +75,12 @@ Open <http://test.localhost:8787> to see the seeded site, and
 
 ### How the pieces map locally
 
-| Concern | Production | Local |
-|---|---|---|
-| Metadata DB | Neon (pooled, `sslmode=require`) | `postgres` container `localhost:5492` (dashboard) / Neon dev branch (Worker) |
-| Object storage | Cloudflare R2 (S3 API) | MinIO at `http://localhost:9000` (`STORAGE_ENDPOINT`) |
-| Serving layer | Worker on `*.previews.hostleaf.cloud` | `wrangler dev` on `*.localhost:8787` |
-| Site URL | `https://<id>.previews.hostleaf.cloud` | `http://<id>.localhost:8787` |
+| Concern        | Production                             | Local                                                                        |
+| -------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
+| Metadata DB    | Neon (pooled, `sslmode=require`)       | `postgres` container `localhost:5492` (dashboard) / Neon dev branch (Worker) |
+| Object storage | Cloudflare R2 (S3 API)                 | MinIO at `http://localhost:9000` (`STORAGE_ENDPOINT`)                        |
+| Serving layer  | Worker on `*.previews.hostleaf.cloud`  | `wrangler dev` on `*.localhost:8787`                                         |
+| Site URL       | `https://<id>.previews.hostleaf.cloud` | `http://<id>.localhost:8787`                                                 |
 
 **Subdomains:** `*.localhost` resolves to `127.0.0.1` in all modern browsers with
 zero setup, so the per-project subdomain model works locally exactly as in
@@ -88,19 +88,19 @@ production. The Worker reads the first Host label as the subdomain.
 
 ### Scripts
 
-| Command | What it does |
-|---|---|
-| `pnpm infra:up` | Start Postgres + MinIO, create the bucket, wait until ready |
-| `pnpm infra:down` | Stop the infra containers |
-| `pnpm infra:reset` | Stop and wipe all local data (Postgres volume + MinIO files) |
-| `pnpm infra:logs` | Tail infra logs |
-| `pnpm db:migrate` | Apply committed Drizzle migrations |
-| `pnpm db:studio` | Open Drizzle Studio |
-| `pnpm seed:r2` | Upload a sample site to MinIO (`test.localhost:8787`) |
-| `pnpm site-server:dev` | Run the site-server Worker (wrangler dev) on :8787 |
-| `pnpm dev` | Run the Next.js dashboard on :3000 |
-| `pnpm test` | Run dashboard + Worker unit tests |
-| `pnpm typecheck` | Typecheck both apps |
+| Command                | What it does                                                 |
+| ---------------------- | ------------------------------------------------------------ |
+| `pnpm infra:up`        | Start Postgres + MinIO, create the bucket, wait until ready  |
+| `pnpm infra:down`      | Stop the infra containers                                    |
+| `pnpm infra:reset`     | Stop and wipe all local data (Postgres volume + MinIO files) |
+| `pnpm infra:logs`      | Tail infra logs                                              |
+| `pnpm db:migrate`      | Apply committed Drizzle migrations                           |
+| `pnpm db:studio`       | Open Drizzle Studio                                          |
+| `pnpm seed:r2`         | Upload a sample site to MinIO (`test.localhost:8787`)        |
+| `pnpm site-server:dev` | Run the site-server Worker (wrangler dev) on :8787           |
+| `pnpm dev`             | Run the Next.js dashboard on :3000                           |
+| `pnpm test`            | Run dashboard + Worker unit tests                            |
+| `pnpm typecheck`       | Typecheck both apps                                          |
 
 ### Deployment
 

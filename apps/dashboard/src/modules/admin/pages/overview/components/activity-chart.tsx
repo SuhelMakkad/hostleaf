@@ -1,7 +1,5 @@
 'use client';
 
-import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
-import { useMemo } from 'react';
 import { Card, CardDescription, CardHeader, CardTitle } from '@workspace/ui/components/card';
 import {
   ChartContainer,
@@ -10,6 +8,8 @@ import {
   type ChartConfig,
 } from '@workspace/ui/components/chart';
 import { Skeleton } from '@workspace/ui/components/skeleton';
+import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
+import { useMemo } from 'react';
 import type { DailyCount } from '@/server/features/admin';
 
 const chartConfig = { count: { label: 'Count' } } satisfies ChartConfig;

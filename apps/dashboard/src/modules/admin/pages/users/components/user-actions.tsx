@@ -1,10 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Ban, KeyRound, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck } from 'lucide-react';
-import { toast } from 'sonner';
-import { useState } from 'react';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +30,10 @@ import {
 } from '@workspace/ui/components/dropdown-menu';
 import { Field, FieldDescription, FieldLabel } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
+import { Ban, KeyRound, MoreHorizontal, ShieldCheck, ShieldOff, UserCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { useState } from 'react';
+import { useTRPC } from '@/components/providers/trpc';
 import type { AdminUser } from '@/server/features/admin';
 
 /** Row actions for a single user: promote/demote and ban/unban. */

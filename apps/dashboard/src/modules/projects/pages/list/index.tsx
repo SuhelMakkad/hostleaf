@@ -1,8 +1,5 @@
 'use client';
 
-import { FolderGit2, SearchX } from 'lucide-react';
-import { useEffect } from 'react';
-import { SearchQueryBar } from '@/components/filters/search-query-bar';
 import {
   Empty,
   EmptyDescription,
@@ -11,6 +8,9 @@ import {
   EmptyTitle,
 } from '@workspace/ui/components/empty';
 import { Skeleton } from '@workspace/ui/components/skeleton';
+import { FolderGit2, SearchX } from 'lucide-react';
+import { useEffect } from 'react';
+import { SearchQueryBar } from '@/components/filters/search-query-bar';
 import { env } from '@/utils/env';
 import { LabelFilterSelect } from './components/label-filter-select';
 import { NewProjectDialog } from './components/new-project-dialog';

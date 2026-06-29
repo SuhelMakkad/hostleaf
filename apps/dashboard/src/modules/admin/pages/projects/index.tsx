@@ -1,9 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
-import Link from 'next/link';
-import { useTRPC } from '@/components/providers/trpc';
 import { Skeleton } from '@workspace/ui/components/skeleton';
 import {
   Table,
@@ -13,6 +10,9 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
+import { ExternalLink } from 'lucide-react';
+import Link from 'next/link';
+import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import { siteUrl } from '@/utils/site-url';

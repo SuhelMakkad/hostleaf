@@ -1,13 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@workspace/ui/components/button';
+import { Skeleton } from '@workspace/ui/components/skeleton';
 import { ArrowLeft, ExternalLink, Pencil } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@workspace/ui/components/button';
-import { Skeleton } from '@workspace/ui/components/skeleton';
 import { routes } from '@/constants/routes';
 import { CopyButton } from '@/modules/projects/components/copy-button';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';

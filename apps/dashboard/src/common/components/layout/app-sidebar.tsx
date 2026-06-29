@@ -1,14 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Leaf } from 'lucide-react';
-import * as React from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { navigationGroups } from '@/components/layout/navigation-config';
-import { RecentProjects } from '@/components/layout/recent-projects';
-import { SidebarUser } from '@/components/layout/sidebar-user';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +15,14 @@ import {
   SidebarRail,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
+import { Leaf } from 'lucide-react';
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { navigationGroups } from '@/components/layout/navigation-config';
+import { RecentProjects } from '@/components/layout/recent-projects';
+import { SidebarUser } from '@/components/layout/sidebar-user';
+import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
 import { isActivePath } from '@/utils/nav-active';
 

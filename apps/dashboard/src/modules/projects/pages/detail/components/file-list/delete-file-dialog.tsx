@@ -1,8 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,6 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@workspace/ui/components/alert-dialog';
+import { toast } from 'sonner';
+import { useTRPC } from '@/components/providers/trpc';
 
 export function DeleteFileDialog({
   projectId,

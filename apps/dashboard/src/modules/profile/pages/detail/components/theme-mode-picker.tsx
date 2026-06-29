@@ -1,9 +1,9 @@
 'use client';
 
+import { Skeleton } from '@workspace/ui/components/skeleton';
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTheme } from 'next-themes';
-import { Skeleton } from '@workspace/ui/components/skeleton';
 import { cn } from '@/utils/cn';
 
 const MODES: { value: string; label: string; icon: LucideIcon }[] = [

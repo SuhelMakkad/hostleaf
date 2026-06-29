@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { Avatar, AvatarFallback } from '@workspace/ui/components/avatar';
 import {
   SidebarMenu,
@@ -10,6 +8,8 @@ import {
   useSidebar,
 } from '@workspace/ui/components/sidebar';
 import { Skeleton } from '@workspace/ui/components/skeleton';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { routes } from '@/constants/routes';
 import { authClient } from '@/lib/auth-client';
 import { initials } from '@/utils/initials';

@@ -1,10 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { useState } from 'react';
-import { useTRPC } from '@/components/providers/trpc';
 import { Button } from '@workspace/ui/components/button';
 import {
   Dialog,
@@ -18,6 +14,10 @@ import {
 } from '@workspace/ui/components/dialog';
 import { Field, FieldLabel } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
+import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { useState } from 'react';
+import { useTRPC } from '@/components/providers/trpc';
 import { DEFAULT_LABEL_COLOR, LABEL_COLOR_CLASSES, LABEL_COLORS } from '@/constants/label';
 import { cn } from '@/utils/cn';
 import { LABEL_NAME_MAX_LENGTH } from '@/utils/label';

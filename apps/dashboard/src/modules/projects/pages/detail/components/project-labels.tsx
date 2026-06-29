@@ -1,11 +1,11 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@workspace/ui/components/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/components/popover';
 import { Check, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@workspace/ui/components/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/components/popover';
 import { routes } from '@/constants/routes';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import type { Label } from '@/server/db/schema';

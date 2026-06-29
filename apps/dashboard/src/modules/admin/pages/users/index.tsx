@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTRPC } from '@/components/providers/trpc';
 import { Badge } from '@workspace/ui/components/badge';
 import { Skeleton } from '@workspace/ui/components/skeleton';
 import {
@@ -12,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
+import { useTRPC } from '@/components/providers/trpc';
 import { UserActions } from './components/user-actions';
 
 /** Admin users page: list every user with role/ban management actions. */

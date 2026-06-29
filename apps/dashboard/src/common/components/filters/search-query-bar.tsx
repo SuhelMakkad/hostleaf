@@ -1,10 +1,10 @@
 'use client';
 
+import { SearchInput } from '@workspace/ui/components/input';
 import { ChangeEvent, ComponentProps } from 'react';
 import { useQueryPagination } from '@/hooks/query/use-pagination';
 import { useQuerySearch } from '@/hooks/query/use-search';
 import { cn } from '@/utils/cn';
-import { SearchInput } from '@workspace/ui/components/input';
 
 type SearchBarProps = ComponentProps<typeof SearchInput>;
 

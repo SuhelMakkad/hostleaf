@@ -21,11 +21,16 @@
     "typecheck": "pnpm --filter dashboard typecheck && pnpm --filter site-server typecheck",
     "lint": "pnpm lint:dashboard",
     "lint:dashboard": "pnpm --filter dashboard lint",
-    "format:check": "pnpm --filter dashboard format:check",
-    "format:fix": "pnpm --filter dashboard format:fix"
+    "format:check": "prettier --check .",
+    "format:fix": "prettier --write ."
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "packageManager": "pnpm@10.33.2"
+  "packageManager": "pnpm@10.33.2",
+  "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
+    "prettier": "^3.8.3",
+    "prettier-plugin-tailwindcss": "^0.7.2"
+  }
 }

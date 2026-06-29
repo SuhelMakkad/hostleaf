@@ -1,10 +1,6 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,6 +9,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@workspace/ui/components/breadcrumb';
+import { Fragment } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
 
 interface Crumb {

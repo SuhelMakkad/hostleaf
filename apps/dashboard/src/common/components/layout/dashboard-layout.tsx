@@ -1,8 +1,8 @@
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@workspace/ui/components/sidebar';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { ModeToggle } from '@/components/theme-toggle';
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@workspace/ui/components/sidebar';
 
 /**
  * App shell: collapsible sidebar + sticky header (trigger + breadcrumbs) around

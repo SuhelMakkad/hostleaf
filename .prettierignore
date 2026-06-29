@@ -1,0 +1,12 @@
+**/node_modules/**
+**/.next/**
+**/out/**
+**/build/**
+**/dist/**
+**/.wrangler/**
+**/coverage/**
+**/.data/**
+**/*.tsbuildinfo
+pnpm-lock.yaml
+**/*.log
+apps/dashboard/next-env.d.ts

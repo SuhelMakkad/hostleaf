@@ -1,10 +1,6 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Trash2 } from 'lucide-react';
-import { toast } from 'sonner';
-import { useState } from 'react';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,6 +13,10 @@ import {
   AlertDialogTrigger,
 } from '@workspace/ui/components/alert-dialog';
 import { Button } from '@workspace/ui/components/button';
+import { Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { useState } from 'react';
+import { useTRPC } from '@/components/providers/trpc';
 
 export function DeleteLabelDialog({ label }: { label: { id: string; name: string } }) {
   const trpc = useTRPC();
