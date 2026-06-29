@@ -1,7 +1,7 @@
 import { count, desc, gt, gte, inArray, sql } from 'drizzle-orm';
 import { usageByProject } from '@/lib/storage';
+import { userIsSuspended, userRole, workos } from '@/server/auth';
 import { db } from '@/server/db';
-import { user as authUser, session } from '@/server/db/auth-schema';
 import { projects, projectTraffic } from '@/server/db/schema';
 import { listLabels, type LabelListItem } from '@/server/features/labels';
 
@@ -13,77 +13,75 @@ const DEFAULT_TOP = 10;
 export type AdminOverview = {
   totalProjects: number;
   totalUsers: number;
-  activeSessions: number;
   totalLabels: number;
 };
 
 /** Headline KPI counts for the admin dashboard cards. */
 export const getOverview = async (): Promise<AdminOverview> => {
-  const [[projectRow], [userRow], [sessionRow], labels] = await Promise.all([
+  const [[projectRow], users, labels] = await Promise.all([
     db.select({ value: count() }).from(projects),
-    db.select({ value: count() }).from(authUser),
-    // Sessions whose expiry is still in the future are "active".
-    db
-      .select({ value: count() })
-      .from(session)
-      .where(gt(session.expiresAt, sql`now()`)),
+    // Users are owned by WorkOS; count them across the environment.
+    workos.userManagement.listUsers().then((page) => page.autoPagination()),
     listLabels(),
   ]);
 
   return {
     totalProjects: projectRow?.value ?? 0,
-    totalUsers: userRow?.value ?? 0,
-    activeSessions: sessionRow?.value ?? 0,
+    totalUsers: users.length,
     totalLabels: labels.length,
   };
 };
 
 export type DailyCount = { day: string; count: number };
 
-/**
- * Count of rows per day over the last `days`, ordered oldest-first. Days with no
- * activity are omitted (the chart fills gaps client-side). `column` is a
- * `created_at` timestamp; the cutoff keeps the scan bounded.
- */
-const dailyCounts = (
-  table: typeof projects | typeof authUser,
-  column: typeof projects.createdAt | typeof authUser.createdAt,
-  days: number
-): Promise<DailyCount[]> =>
+/** Projects created per day (last `days`), oldest-first; empty days omitted. */
+export const getProjectsTimeseries = (days = DEFAULT_DAYS): Promise<DailyCount[]> =>
   db
     .select({
-      day: sql<string>`to_char(date_trunc('day', ${column}), 'YYYY-MM-DD')`,
+      day: sql<string>`to_char(date_trunc('day', ${projects.createdAt}), 'YYYY-MM-DD')`,
       count: count(),
     })
-    .from(table)
-    .where(gt(column, sql`now() - make_interval(days => ${days})`))
-    .groupBy(sql`date_trunc('day', ${column})`)
-    .orderBy(sql`date_trunc('day', ${column})`);
+    .from(projects)
+    .where(gt(projects.createdAt, sql`now() - make_interval(days => ${days})`))
+    .groupBy(sql`date_trunc('day', ${projects.createdAt})`)
+    .orderBy(sql`date_trunc('day', ${projects.createdAt})`);
 
-/** Projects created per day (last `days`). */
-export const getProjectsTimeseries = (days = DEFAULT_DAYS): Promise<DailyCount[]> =>
-  dailyCounts(projects, projects.createdAt, days);
+/**
+ * New user signups per day (last `days`). Users live in WorkOS, so we list them
+ * and bucket by `createdAt` in memory (fine at the current internal scale).
+ */
+export const getSignupsTimeseries = async (days = DEFAULT_DAYS): Promise<DailyCount[]> => {
+  const users = await workos.userManagement.listUsers().then((page) => page.autoPagination());
 
-/** New user signups per day (last `days`). */
-export const getSignupsTimeseries = (days = DEFAULT_DAYS): Promise<DailyCount[]> =>
-  dailyCounts(authUser, authUser.createdAt, days);
+  const cutoff = Date.now() - days * 86_400_000;
+  const byDay = new Map<string, number>();
+  for (const user of users) {
+    const created = new Date(user.createdAt);
+    if (created.getTime() < cutoff) continue;
+    const day = created.toISOString().slice(0, 10);
+    byDay.set(day, (byDay.get(day) ?? 0) + 1);
+  }
+  return [...byDay.entries()]
+    .map(([day, n]) => ({ day, count: n }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+};
 
 export type OwnerUsage = { owner: string; name: string | null; projectCount: number };
 
 /**
- * Top project creators by count. `projects.owner` stores the creator's email,
- * so we left-join `user` on email to surface a display name when available.
+ * Top project creators by count. `projects.owner` stores the creator's email.
+ * Names live in WorkOS; the table falls back to the email, so we don't pay an
+ * extra per-owner lookup here.
  */
 export const getTopOwners = (limit = DEFAULT_TOP): Promise<OwnerUsage[]> =>
   db
     .select({
       owner: projects.owner,
-      name: authUser.name,
+      name: sql<string | null>`null`,
       projectCount: count(projects.id),
     })
     .from(projects)
-    .leftJoin(authUser, sql`${authUser.email} = ${projects.owner}`)
-    .groupBy(projects.owner, authUser.name)
+    .groupBy(projects.owner)
     .orderBy(desc(count(projects.id)))
     .limit(limit);
 
@@ -91,39 +89,49 @@ export const getTopOwners = (limit = DEFAULT_TOP): Promise<OwnerUsage[]> =>
 export const getLabelUsage = (): Promise<LabelListItem[]> => listLabels();
 
 export type AdminUser = {
+  /** WorkOS user id. */
   id: string;
   name: string;
   email: string;
-  role: string | null;
-  banned: boolean;
-  banReason: string | null;
-  banExpires: Date | null;
-  createdAt: Date;
+  /** Effective role — metadata `role`, or `admin` via the bootstrap allow-list. */
+  role: 'admin' | 'member';
+  /** Suspended (locked out) via metadata. */
+  suspended: boolean;
+  createdAt: string;
   projectCount: number;
 };
 
 /**
- * Every user with how many projects they own, newest first. Powers the admin
- * users page. `projects.owner` stores the creator's email, so we left-join on
- * email and count (unused labels/users still report 0).
+ * Every WorkOS user with how many projects they own, newest first. Powers the
+ * admin users page. Role and suspension come from WorkOS user metadata; project
+ * counts are joined by owner email from Postgres.
  */
-export const listAllUsers = (): Promise<AdminUser[]> =>
-  db
-    .select({
-      id: authUser.id,
-      name: authUser.name,
-      email: authUser.email,
-      role: authUser.role,
-      banned: sql<boolean>`coalesce(${authUser.banned}, false)`.mapWith(Boolean),
-      banReason: authUser.banReason,
-      banExpires: authUser.banExpires,
-      createdAt: authUser.createdAt,
-      projectCount: count(projects.id),
+export const listAllUsers = async (): Promise<AdminUser[]> => {
+  const [users, ownerCounts] = await Promise.all([
+    workos.userManagement.listUsers().then((page) => page.autoPagination()),
+    db
+      .select({ owner: projects.owner, projectCount: count(projects.id) })
+      .from(projects)
+      .groupBy(projects.owner),
+  ]);
+
+  const countByEmail = new Map(ownerCounts.map((row) => [row.owner, row.projectCount]));
+
+  return users
+    .map((u) => {
+      const name = u.name || [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email;
+      return {
+        id: u.id,
+        name,
+        email: u.email,
+        role: userRole(u),
+        suspended: userIsSuspended(u),
+        createdAt: u.createdAt,
+        projectCount: countByEmail.get(u.email) ?? 0,
+      };
     })
-    .from(authUser)
-    .leftJoin(projects, sql`${projects.owner} = ${authUser.email}`)
-    .groupBy(authUser.id)
-    .orderBy(desc(authUser.createdAt));
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+};
 
 export type StorageUsage = {
   totalBytes: number;

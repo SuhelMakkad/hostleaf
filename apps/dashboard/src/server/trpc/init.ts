@@ -1,16 +1,22 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import superjson from 'superjson';
-import { auth } from '@/server/auth';
+import { ADMIN_PERMISSION, getSession } from '@/server/auth';
 
 /**
- * Per-request tRPC context. `headers` are forwarded so procedures can read
- * them; `user`/`userId` are resolved from the Better Auth session cookie (both
- * null when signed out, which makes `userProcedure` reject).
+ * Per-request tRPC context. `user`/`userId` and `permissions` are resolved from
+ * the WorkOS sealed-session cookie (user is null and permissions empty when
+ * signed out, which makes `userProcedure`/`adminProcedure` reject). `headers` are
+ * forwarded so procedures can read them.
  */
 export const createTRPCContext = async (opts: { headers: Headers }) => {
-  const session = await auth.api.getSession({ headers: opts.headers });
+  const session = await getSession();
   const user = session?.user ?? null;
-  return { user, userId: user?.id ?? null, headers: opts.headers };
+  return {
+    user,
+    userId: user?.id ?? null,
+    permissions: session?.permissions ?? [],
+    headers: opts.headers,
+  };
 };
 
 const SAFE_INTERNAL_ERROR_MESSAGE = 'An unexpected error occurred. Please try again.';
@@ -53,12 +59,14 @@ export const userProcedure = baseProcedure.use(async (opts) => {
 
 /**
  * Admin-only procedure — rejects with FORBIDDEN unless the signed-in user holds
- * the `admin` role (Better Auth admin plugin). Backs the usage dashboard's
- * `admin.*` queries so platform-wide data is never exposed to regular users.
+ * the WorkOS `admin` permission (granted via their org membership role). We check
+ * the permission, not the role slug, per WorkOS RBAC guidance. Backs the usage
+ * dashboard's `admin.*` queries so platform-wide data is never exposed to regular
+ * users.
  */
 export const adminProcedure = userProcedure.use(async (opts) => {
   const { ctx } = opts;
-  if ((ctx.user as { role?: string | null }).role !== 'admin') {
+  if (!ctx.permissions.includes(ADMIN_PERMISSION)) {
     throw new TRPCError({ code: 'FORBIDDEN' });
   }
   return opts.next({ ctx });

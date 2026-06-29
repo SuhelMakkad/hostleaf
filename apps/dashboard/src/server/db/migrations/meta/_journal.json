@@ -64,6 +64,13 @@
       "when": 1782587903106,
       "tag": "0008_futuristic_nightmare",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1782753262442,
+      "tag": "0009_drop_better_auth_tables",
+      "breakpoints": true
     }
   ]
 }

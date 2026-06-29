@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { routes } from '@/constants/routes';
-import { auth } from '@/server/auth';
+import { getSession } from '@/server/auth';
 import { signAccessToken } from '@/server/auth/site-access';
 import { canViewProject, getProjectBySubdomain } from '@/server/features/projects';
 import { env } from '@/utils/env';
@@ -65,7 +65,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   // Authenticate via the dashboard session. If signed out, send to login and
   // come back here afterward to finish the handshake.
-  const session = await auth.api.getSession({ headers: req.headers });
+  const session = await getSession();
   const user = session?.user ?? null;
   if (!user) {
     const here = `${req.nextUrl.pathname}${req.nextUrl.search}`;

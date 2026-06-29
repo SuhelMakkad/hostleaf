@@ -8,12 +8,22 @@ export const env = createEnv({
     DATABASE_URL: z.url(),
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
     // Absolute base URL of the dashboard; used to build shareable links and
-    // as Better Auth's base URL (cookie domain, callback origins).
+    // as the sign-out/redirect origin.
     APP_URL: z.url(),
-    // Better Auth encryption secret (signs sessions/cookies). Min 32 chars;
-    // generate with `openssl rand -base64 32`. Injected at runtime via
+    // --- WorkOS (identity provider) -------------------------------------------
+    // Auth is delegated to WorkOS User Management (social OAuth: Google + GitHub).
+    // See previews/docs/AUTH.md. All secrets are injected at runtime via
     // Vault/external-secrets in the cluster (same convention as DATABASE_URL).
-    BETTER_AUTH_SECRET: z.string().min(32),
+    // Server API key, starts with `sk_`.
+    WORKOS_API_KEY: z.string().min(1).startsWith('sk_'),
+    // Environment client id, starts with `client_`.
+    WORKOS_CLIENT_ID: z.string().min(1).startsWith('client_'),
+    // Symmetric key that seals the session cookie. Min 32 chars; generate with
+    // `openssl rand -base64 32`.
+    WORKOS_COOKIE_PASSWORD: z.string().min(32),
+    // OAuth callback URL, must exactly match a redirect URI registered in the
+    // WorkOS dashboard and the `/auth/callback` route. Differs per environment.
+    WORKOS_REDIRECT_URI: z.url(),
     // S3-compatible object store backing hosted sites: <bucket>/<id>/<path>.
     // Production is Cloudflare R2; local dev is MinIO (docker-compose). The same
     // code path targets both — only the endpoint/creds differ. R2 endpoint is
@@ -45,9 +55,9 @@ export const env = createEnv({
     // both apps) wherever non-public visibility is used — otherwise the /access
     // handshake can't mint tokens.
     SITE_ACCESS_SECRET: z.string().min(32).optional(),
-    // Comma-separated allow-list of emails granted the `admin` role on signup
-    // (bootstraps the first admins of the usage dashboard). Existing users must
-    // be promoted manually — the create hook only fires for new accounts.
+    // Comma-separated bootstrap admins: these emails are always admin even
+    // without metadata, so the first admin can sign in and manage the rest.
+    // Ongoing role/suspension is stored in WorkOS user metadata, not here.
     ADMIN_EMAILS: z.string().optional(),
   },
   client: {

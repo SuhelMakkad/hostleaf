@@ -1,21 +1,27 @@
-import { getSessionCookie } from 'better-auth/cookies';
 import { NextResponse, type NextRequest } from 'next/server';
 import { routes } from '@/constants/routes';
 
 /**
  * Edge gate for the dashboard (Next 16 Proxy, formerly `middleware`). This is
- * an *optimistic* cookie check only — the authoritative session check happens
- * server-side in tRPC (`userProcedure`) and route handlers. See AUTH.md §2g.
+ * an *optimistic* cookie-presence check only — the authoritative session check
+ * (verifying/refreshing the sealed WorkOS session) happens server-side in tRPC
+ * (`userProcedure`) and route handlers. See AUTH.md.
  *
- * Only navigations are gated; `/api/*` is excluded via the matcher so XHR/tRPC
- * calls get real JSON errors instead of an HTML redirect.
+ * Only navigations are gated; `/api/*` and the OAuth callback are excluded via
+ * the matcher so XHR/tRPC calls get real JSON errors and the callback can set
+ * the session before any gate runs.
  */
 const PUBLIC_ROUTES: string[] = [routes.login, routes.signup];
+
+// Host-only sealed-session cookie set by the WorkOS auth module
+// (src/server/auth). Kept in sync by name — the edge runtime can't import the
+// server-only auth module.
+const SESSION_COOKIE = 'wos-session';
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isPublic = PUBLIC_ROUTES.includes(pathname);
-  const hasSession = Boolean(getSessionCookie(req));
+  const hasSession = req.cookies.has(SESSION_COOKIE);
 
   // Signed-in users have no business on the auth pages.
   if (isPublic && hasSession) {
@@ -34,8 +40,9 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Skip Next internals, static assets, the API routes (auth + tRPC + uploads,
-  // which guard themselves), the health endpoint, and the /access handshake
-  // (which guards itself so a logged-out viewer keeps its `next` target).
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|healthz|access).*)'],
+  // Skip Next internals, static assets, the API routes (tRPC + uploads, which
+  // guard themselves), the OAuth callback (`/auth/callback`, which sets the
+  // session), the health endpoint, and the /access handshake (which guards
+  // itself so a logged-out viewer keeps its `next` target).
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|healthz|access|auth/callback).*)'],
 };

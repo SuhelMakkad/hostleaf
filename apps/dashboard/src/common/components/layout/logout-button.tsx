@@ -1,22 +1,17 @@
-'use client';
-
 import { Button } from '@workspace/ui/components/button';
-import { useRouter } from 'next/navigation';
-import { routes } from '@/constants/routes';
-import { authClient } from '@/lib/auth-client';
+import { signOutAction } from '@/modules/auth/actions';
 
+/**
+ * Sign-out control. Posts to the `signOutAction` server action (sign-out mutates
+ * state, so it must never be a GET) which clears the session cookie and redirects
+ * to the WorkOS logout URL.
+ */
 export function LogoutButton() {
-  const router = useRouter();
-
-  const signOut = async () => {
-    await authClient.signOut();
-    router.replace(routes.login);
-    router.refresh();
-  };
-
   return (
-    <Button variant="ghost" size="sm" onClick={signOut}>
-      Sign out
-    </Button>
+    <form action={signOutAction}>
+      <Button variant="ghost" size="sm" type="submit">
+        Sign out
+      </Button>
+    </form>
   );
 }

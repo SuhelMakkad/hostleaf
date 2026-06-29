@@ -21,6 +21,7 @@ import {
   updateEmoji,
   updateSubdomain,
 } from '@/server/features/projects';
+import { ADMIN_PERMISSION } from '@/server/auth';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
 import { createTRPCRouter, userProcedure } from '../init';
 
@@ -38,10 +39,10 @@ const idInput = z.object({ id: z.string().min(1) });
 
 // The signed-in user acting on a project. Threaded into the feature layer so it
 // scopes the list to the owner and gates by-id access (owner, or any admin).
-const actorOf = (ctx: { userId: string; user: { email: string; role?: string | null } }) => ({
+const actorOf = (ctx: { userId: string; user: { email: string }; permissions: string[] }) => ({
   id: ctx.userId,
   email: ctx.user.email,
-  isAdmin: (ctx.user as { role?: string | null }).role === 'admin',
+  isAdmin: ctx.permissions.includes(ADMIN_PERMISSION),
 });
 
 // Every procedure is authenticated: the dashboard only ever lists/serves the

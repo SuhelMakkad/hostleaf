@@ -1,5 +1,6 @@
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
-import { auth } from '@/server/auth';
+import { setUserRole, setUserSuspended } from '@/server/auth';
 import {
   getLabelUsage,
   getOverview,
@@ -53,46 +54,31 @@ export const adminRouter = createTRPCRouter({
     .query(({ input }) => getTrafficUsage(input?.days, input?.limit)),
 
   // --- User management --------------------------------------------------------
-  // Mutations delegate to the Better Auth admin API so the plugin's invariants
-  // hold (e.g. banning revokes the user's sessions, self-ban is rejected). The
-  // forwarded headers carry the acting admin's session, which the plugin
-  // re-checks — a second guard on top of `adminProcedure`.
+  // Role and suspension are stored in WorkOS user metadata (no organizations).
+  // Acting on your own account is rejected so an admin can't lock themselves out
+  // (the UI also hides self-actions). There is no password management — auth is
+  // social OAuth only.
 
   listUsers: adminProcedure.query(() => listAllUsers()),
 
   setRole: adminProcedure
-    .input(z.object({ userId: z.string().min(1), role: z.enum(['admin', 'user']) }))
-    .mutation(({ ctx, input }) =>
-      auth.api.setRole({
-        body: { userId: input.userId, role: input.role },
-        headers: ctx.headers,
-      })
-    ),
+    .input(z.object({ userId: z.string().min(1), role: z.enum(['admin', 'member']) }))
+    .mutation(({ ctx, input }) => {
+      rejectSelf(ctx.userId, input.userId);
+      return setUserRole(input.userId, input.role);
+    }),
 
-  banUser: adminProcedure
-    .input(z.object({ userId: z.string().min(1), reason: z.string().max(500).optional() }))
-    .mutation(({ ctx, input }) =>
-      auth.api.banUser({
-        body: { userId: input.userId, banReason: input.reason },
-        headers: ctx.headers,
-      })
-    ),
-
-  unbanUser: adminProcedure
-    .input(z.object({ userId: z.string().min(1) }))
-    .mutation(({ ctx, input }) =>
-      auth.api.unbanUser({ body: { userId: input.userId }, headers: ctx.headers })
-    ),
-
-  // `minPasswordLength` mirrors the `emailAndPassword` config in
-  // `@/server/auth` so the client gets a clear error before Better Auth would
-  // reject the value itself.
-  setUserPassword: adminProcedure
-    .input(z.object({ userId: z.string().min(1), newPassword: z.string().min(12).max(128) }))
-    .mutation(({ ctx, input }) =>
-      auth.api.setUserPassword({
-        body: { userId: input.userId, newPassword: input.newPassword },
-        headers: ctx.headers,
-      })
-    ),
+  setSuspended: adminProcedure
+    .input(z.object({ userId: z.string().min(1), suspended: z.boolean() }))
+    .mutation(({ ctx, input }) => {
+      rejectSelf(ctx.userId, input.userId);
+      return setUserSuspended(input.userId, input.suspended);
+    }),
 });
+
+/** Guard against an admin changing their own role / suspending themselves. */
+function rejectSelf(actingUserId: string, targetUserId: string): void {
+  if (actingUserId === targetUserId) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'You cannot modify your own account.' });
+  }
+}

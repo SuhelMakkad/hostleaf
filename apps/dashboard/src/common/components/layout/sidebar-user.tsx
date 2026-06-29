@@ -1,6 +1,6 @@
 'use client';
 
-import { Avatar, AvatarFallback } from '@workspace/ui/components/avatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar';
 import {
   SidebarMenu,
   SidebarMenuButton,
@@ -8,10 +8,11 @@ import {
   useSidebar,
 } from '@workspace/ui/components/sidebar';
 import { Skeleton } from '@workspace/ui/components/skeleton';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
-import { authClient } from '@/lib/auth-client';
 import { initials } from '@/utils/initials';
 import { isActivePath } from '@/utils/nav-active';
 
@@ -22,7 +23,8 @@ import { isActivePath } from '@/utils/nav-active';
 export function SidebarUser() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
-  const { data: session, isPending } = authClient.useSession();
+  const trpc = useTRPC();
+  const { data: user, isPending } = useQuery(trpc.auth.me.queryOptions());
 
   if (isPending) {
     return (
@@ -35,11 +37,12 @@ export function SidebarUser() {
       </div>
     );
   }
-  if (!session) {
+  if (!user) {
     return null;
   }
 
-  const { name, email } = session.user;
+
+  const { name, email } = user;
 
   return (
     <SidebarMenu>
@@ -52,6 +55,7 @@ export function SidebarUser() {
           onClick={() => setOpenMobile(false)}
         >
           <Avatar className="size-8">
+            <AvatarImage src={user.profilePictureUrl ?? undefined} />
             <AvatarFallback className="text-xs">{initials(name || email)}</AvatarFallback>
           </Avatar>
           <div className="flex flex-col leading-tight group-data-[collapsible=icon]:hidden">

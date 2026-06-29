@@ -3,4 +3,11 @@ import { getPageMetaData } from '@/utils/seo';
 
 export const metadata = getPageMetaData({ title: 'Sign in' });
 
-export default LoginPage;
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  return <LoginPage error={error} />;
+}

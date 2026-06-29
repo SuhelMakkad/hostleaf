@@ -11,9 +11,9 @@ import {
 import { generateLabelId } from '@/utils/label';
 import { generateProjectId } from '@/utils/project-id';
 
-// Better Auth tables (user, session, account, verification, rate_limit).
-// Generated via `@better-auth/cli generate`; re-run after changing auth config.
-export * from './auth-schema';
+// Identity (users, sessions) lives in WorkOS — there are no local auth tables.
+// `projects.owner` / `labels.owner` / `projectShares.email` key off the WorkOS
+// user's email. See previews/docs/AUTH.md.
 
 /**
  * A site's access level, enforced by the site-server before it serves files:

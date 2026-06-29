@@ -1,266 +1,137 @@
 # Dashboard Auth
 
-> How to gate the Previews **dashboard** (control plane). Only the dashboard is
+> How the Previews **dashboard** (control plane) is gated. Only the dashboard is
 > gated; the `site-server` (`*.previews.hostleaf.cloud`) stays as-is per the PRD
-> (shareable on VPN, not SSO'd).
+> (shareable on VPN, not SSO'd). Private/shared sites are gated separately by the
+> per-site access handshake — see §6.
 
-## Status & decision
+## Decision
 
-- **JumpCloud SSO is deferred** — adding JumpCloud requires sign-off from the
-  Security team (new OIDC app + client secret). Tracked as a future phase
-  (see §5).
-- **Interim plan (this doc):** ship **email + password** login with **self-serve
-  account creation (sign up)** using **[Better Auth](https://better-auth.com/docs)**,
-  backed by the dashboard's existing Postgres (via Drizzle).
-- This keeps the auth seam (`ctx.userId` in tRPC) identical to what JumpCloud would
-  use, so swapping/adding SSO later is additive — Better Auth supports adding an
-  OIDC/JumpCloud provider with no change to the rest of the app.
+Identity is delegated to **[WorkOS](https://workos.com/docs)** User Management.
 
-## 1. Why Better Auth fits here
+- **Social login only — Google + GitHub.** No email/password, no passwords stored
+  anywhere.
+- **Custom branded UI, headless.** We keep our own split-screen `(auth)` page; its
+  buttons deep-link straight to Google/GitHub via the WorkOS Node SDK. We do **not**
+  use `@workos-inc/authkit-nextjs` — its `getSignInUrl()` can't deep-link to a
+  provider (it only routes through the hosted AuthKit screen).
+- **Role & suspension via WorkOS user metadata.** Each user's `role`
+  (`admin`/`member`) and `suspended` flag live in WorkOS user metadata — no
+  organizations or RBAC. Admins manage both from the admin users page;
+  `ADMIN_EMAILS` is a bootstrap fallback so the first admin can sign in before any
+  metadata is set.
 
-The dashboard is a standalone full-stack Next.js app (App Router + tRPC + Postgres
+The auth seam is `ctx.userId` / `ctx.permissions` in tRPC
+(`apps/dashboard/src/server/trpc/init.ts`); `userProcedure` rejects when there's no
+session and `adminProcedure` rejects without the `admin` permission.
 
-- GCS). It already has the auth seam wired and waiting in
-  `apps/dashboard/src/server/trpc/init.ts`:
+## 1. Architecture
 
-```ts
-export const createTRPCContext = async (opts: { headers: Headers }) => {
-  return { userId: null as string | null, headers: opts.headers };
-};
-```
+- **Identity store:** WorkOS. Users are created just-in-time on first Google/GitHub
+  login.
+- **Session:** a host-only **sealed-session cookie** (`wos-session`, keyed by
+  `WORKOS_COOKIE_PASSWORD`), verified server-side on every request and transparently
+  refreshed when the access token expires. The edge proxy only checks cookie
+  *presence* (optimistic); the authoritative check is server-side.
+- **Admin:** `getSession()` reads the user's metadata `role` (falling back to the
+  `ADMIN_EMAILS` bootstrap list) and grants a synthetic `admin` permission, so the
+  permission-based guard stays the single check downstream. No org memberships.
+- **Suspension:** `getSession()` returns `null` (and clears the cookie) when the
+  user's metadata `suspended` flag is set; `completeLogin` rejects suspended users.
+  Because metadata is only re-read from WorkOS on session refresh, suspension takes
+  effect within the WorkOS access-token lifetime (new logins are blocked instantly).
+- **App data unchanged:** `projects.owner` / `labels.owner` / `projectShares.email`
+  key off the WorkOS user's **email**. There are no local auth tables.
 
-`userProcedure` already rejects when `userId` is null. There is no `middleware.ts`
-yet. The DB layer is Drizzle on node-postgres
-(`apps/dashboard/src/server/db/index.ts`), so Better Auth's Drizzle adapter drops
-straight onto the existing `DATABASE_URL` Postgres.
+## 2. Code map
 
-## 2. Plan — Better Auth (email/password + signup)
+| Concern               | File                                              |
+| --------------------- | ------------------------------------------------- |
+| WorkOS client/session | `src/server/auth/index.ts`                        |
+| OAuth callback        | `src/app/auth/callback/route.ts`                  |
+| Sign-in/out actions   | `src/modules/auth/actions.ts`                     |
+| Social buttons (UI)   | `src/modules/auth/components/social-buttons.tsx`  |
+| tRPC context + guards | `src/server/trpc/init.ts`                         |
+| Edge gate             | `src/proxy.ts`                                     |
+| Per-site handshake    | `src/app/access/route.ts` + `.../site-access.ts`  |
 
-> Dependency note: `better-auth` is a new dependency. It is actively maintained and
-> the standard TS auth library; flag for the usual security/dependency review when
-> we open the MR.
+### Sign-in flow
 
-### 2a. Install & secrets
+1. The `(auth)` page renders "Continue with Google" / "Continue with GitHub".
+2. The button calls the `startLogin` server action, which builds a provider-specific
+   authorization URL (`getAuthorizationUrl({ provider, redirectUri, state })`) and
+   redirects straight to the provider. The post-login target rides in OAuth `state`.
+3. `/auth/callback` exchanges the `code` (`authenticateWithCode` with
+   `session: { sealSession: true, cookiePassword }`), sets the host-only sealed
+   cookie, and redirects to the validated `next`.
 
-```bash
-pnpm --filter dashboard add better-auth
-```
+### Sign-out
 
-Env vars (Better Auth conventions):
+`signOutAction` is a **POST server action** (sign-out mutates state — never a GET).
+It clears the cookie and redirects to the WorkOS logout URL.
 
-- `BETTER_AUTH_SECRET` — encryption secret, min 32 chars (`openssl rand -base64 32`)
-- `BETTER_AUTH_URL` — public base URL of the dashboard
-  (`http://localhost:3000` locally; `https://previews[-staging].hostleaf.cloud` in
-  the cluster)
+## 3. Environment
 
-Add both to `apps/dashboard/src/common/utils/env.ts` (server block) and document in
-`env/.env.example`. Locally they live in `env/.env.local`; in the cluster they're
-injected at runtime via Vault/external-secrets (same convention as `DATABASE_URL`).
+Server vars (validated in `src/common/utils/env.ts`, documented in `env/.env.example`):
 
-### 2b. Server config — `src/server/auth/index.ts`
+- `WORKOS_API_KEY` (`sk_…`)
+- `WORKOS_CLIENT_ID` (`client_…`)
+- `WORKOS_COOKIE_PASSWORD` (min 32 chars — `openssl rand -base64 32`)
+- `WORKOS_REDIRECT_URI` (must exactly match a redirect URI registered in WorkOS and
+  the `/auth/callback` route; differs per environment)
+- `ADMIN_EMAILS` (comma-separated; bootstrap admins — these emails are always admin
+  even without metadata, so the first admin can sign in and manage the rest)
 
-```ts
-import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { db, schema } from '@/server/db';
-import { env } from '@/utils/env';
+Locally these live in `env/.env.local`; in the cluster they're injected at runtime
+via Vault/external-secrets (same convention as `DATABASE_URL`).
 
-export const auth = betterAuth({
-  appName: 'Previews',
-  // BETTER_AUTH_SECRET / BETTER_AUTH_URL are read from env automatically.
-  database: drizzleAdapter(db, { provider: 'pg', schema }),
-  emailAndPassword: {
-    enabled: true,
-    // Self-serve signup is on by default with email/password. Set to true once
-    // an email sender is wired (see §2g); keep false for the first internal cut.
-    requireEmailVerification: false,
-    minPasswordLength: 12,
-  },
-  // CSRF allow-list: the dashboard's own origins.
-  trustedOrigins: [env.APP_URL],
-  advanced: {
-    // Force HTTPS cookies in the cluster; host-only cookie on
-    // previews.hostleaf.cloud (do NOT share across subdomains — PRD §8).
-    useSecureCookies: env.NODE_ENV === 'production',
-    crossSubDomainCookies: { enabled: false },
-  },
-  rateLimit: { enabled: true, storage: 'database' },
-  // Optional: restrict signup to company email domains.
-  databaseHooks: {
-    user: {
-      create: {
-        before: async (user) => {
-          const allowed = [' '@hostleaf.cloud'];
-          if (!allowed.some((d) => user.email.endsWith(d))) {
-            throw new Error('Sign up is restricted to email addresses.');
-          }
-          return { data: user };
-        },
-      },
-    },
-  },
-});
-```
+## 4. WorkOS dashboard setup (one-time)
 
-### 2c. Route handler — `src/app/api/auth/[...all]/route.ts`
+1. Create an application; note the API key + client id.
+2. Under **Authentication → OAuth providers**, enable **Google** and **GitHub** (with
+   each provider's OAuth client id/secret). Leave email/password disabled.
+3. Register the redirect URI(s) (`http://localhost:3000/auth/callback` and the
+   staging/production equivalents) in the Applications redirect-URI list.
 
-```ts
-import { toNextJsHandler } from 'better-auth/next-js';
-import { auth } from '@/server/auth';
+No organizations or roles need to be configured — admin is the `ADMIN_EMAILS` list.
 
-export const { GET, POST } = toNextJsHandler(auth);
-```
+## 5. Security considerations
 
-Lives alongside the existing `/api/trpc/[trpc]` route; Better Auth owns
-`/api/auth/*`.
+- **No passwords** anywhere — social OAuth only; PKCE/state handled by the WorkOS SDK.
+- **Cookies:** host-only, `secure` in production, `sameSite: lax`; never shared across
+  subdomains so hosted `*.previews` sites can't read the dashboard session (PRD §8).
+- **Admin gate:** the synthetic `admin` permission, derived from the metadata `role`
+  (or the `ADMIN_EMAILS` bootstrap list).
+- **Suspension:** suspended users are locked out (session cleared, new logins
+  rejected); admins can't suspend or demote themselves (enforced server-side).
+- **Open redirect:** the `next` target (login `state` and the `/access` handshake) is
+  validated to same-site, path-relative URLs only.
 
-### 2d. Database schema (auth tables)
+## 6. Per-site access (private/shared sites)
 
-Better Auth needs `user`, `session`, `account`, and `verification` tables. Generate
-the Drizzle schema, add it to `src/server/db/schema.ts`, then apply with the repo's
-existing Drizzle tooling:
+Unchanged by this migration. The site-server redirects unauthenticated viewers of a
+private/shared site to `GET /access?next=<preview URL>`, which verifies the dashboard
+session (`getSession()`), checks `canViewProject`, and mints a short-lived
+HMAC-signed token (`SITE_ACCESS_SECRET`) that the preview host sets as a host-only
+cookie. See `src/app/access/route.ts` and `src/server/auth/site-access.ts`.
 
-```bash
-# Generate Better Auth's Drizzle models (merge into schema.ts)
-pnpm --filter dashboard exec @better-auth/cli@latest generate
+## 7. Local dev
 
-# Apply via the existing drizzle-kit scripts (see apps/dashboard/package.json)
-pnpm --filter dashboard db:generate   # create migration
-pnpm --filter dashboard db:push       # or db:migrate
-```
+1. `cp env/.env.example env/.env.local` and fill in the `WORKOS_*` values from the
+   dashboard (use a WorkOS test environment + a local redirect URI).
+2. `pnpm infra:up` (Postgres) → `pnpm --filter dashboard db:migrate` (drops the
+   legacy auth tables / applies app schema) → `pnpm --filter dashboard dev`.
+3. Add yourself to `ADMIN_EMAILS` so you get admin access.
 
-Keep the existing `projects` table; its `owner` column now stores the Better Auth
-`user.id` (or email) of the creator.
+## 8. Admin user management
 
-### 2e. Client — `src/common/lib/auth-client.ts`
+The admin users page lists every WorkOS user (name, email, role, project count,
+status) and lets admins:
 
-```ts
-import { createAuthClient } from 'better-auth/react';
+- **Promote / demote** — writes `metadata.role` (`setUserRole`).
+- **Suspend / unsuspend** — writes/clears `metadata.suspended` (`setUserSuspended`).
 
-export const authClient = createAuthClient();
-// authClient.signUp.email(...), authClient.signIn.email(...),
-// authClient.signOut(), authClient.useSession()
-```
-
-### 2f. Wire the session into tRPC — `src/server/trpc/init.ts`
-
-```ts
-import { auth } from '@/server/auth';
-
-export const createTRPCContext = async (opts: { headers: Headers }) => {
-  const session = await auth.api.getSession({ headers: opts.headers });
-  return { userId: session?.user?.id ?? null, headers: opts.headers };
-};
-```
-
-`userProcedure` already enforces the rest (rejects when `userId` is null). The route
-handler already forwards `req.headers` into the context.
-
-### 2g. Gate the app — `src/middleware.ts`
-
-Optimistic cookie check at the edge (full session check happens server-side in
-tRPC / route handlers):
-
-```ts
-import { getSessionCookie } from 'better-auth/cookies';
-import { NextResponse, type NextRequest } from 'next/server';
-
-const PUBLIC = ['/login', '/signup'];
-
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-  if (PUBLIC.includes(pathname) || getSessionCookie(req)) {
-    return NextResponse.next();
-  }
-  const url = req.nextUrl.clone();
-  url.pathname = '/login';
-  return NextResponse.redirect(url);
-}
-
-export const config = {
-  // Skip Next internals, static assets, the auth + health endpoints.
-  matcher: ['/((?!api/auth|_next/static|_next/image|favicon.ico|healthz).*)'],
-};
-```
-
-### 2h. UI
-
-- `/login` page → email + password form calling `authClient.signIn.email`, with a
-  link to `/signup`.
-- `/signup` page → email + name + password form calling `authClient.signUp.email`.
-- Sign-out action in `dashboard-layout.tsx` (`authClient.signOut()`), and show the
-  signed-in user's email.
-
-### 2i. Email (optional, for verification / password reset)
-
-For the first internal cut, `requireEmailVerification: false` keeps signup
-frictionless. To enable verification and password reset later, implement
-`emailVerification.sendVerificationEmail` and `emailAndPassword.sendResetPassword`
-(the org has an `emails` service/repo to send through).
-
-## 3. Security considerations
-
-- **Password hashing**: Better Auth uses scrypt by default — no plaintext, no
-  custom crypto. No secrets in the repo; `BETTER_AUTH_SECRET` via
-  Vault/external-secrets.
-- **Cookies**: host-only, secure session cookie on `previews.hostleaf.cloud`;
-  `crossSubDomainCookies` disabled so hosted `*.previews` sites can't read it
-  (PRD §8).
-- **Rate limiting** enabled (`storage: 'database'`) to throttle credential stuffing
-  on `/api/auth/*`.
-- **Signup restriction** to email domains via the `databaseHooks.user.create`
-  guard (§2b) — narrows the blast radius while the tool is internal-only on VPN.
-- **CSRF**: `trustedOrigins` limited to the dashboard origin; keep CSRF/origin
-  checks enabled (don't set `disableCSRFCheck`/`disableOriginCheck`).
-
-## 4. Local dev
-
-- Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL=http://localhost:3000` in
-  `env/.env.local`.
-- `pnpm infra:up` (Postgres) → `pnpm --filter dashboard db:push` to create auth
-  tables → `pnpm dev`.
-- Verify Better Auth is mounted: `GET http://localhost:3000/api/auth/ok` →
-  `{ "status": "ok" }`.
-
-## 5. Future: JumpCloud SSO (deferred, pending Security approval)
-
-When Security approves, JumpCloud is added as an OIDC provider in the same Better
-Auth config (via the `genericOAuth` / `sso` plugin) — additive, no rewrite. The
-relevant infra already exists and is the pattern to mirror:
-
-- **JumpCloud is the company OIDC IdP**, wired into ArgoCD via Dex
-  (`argocd-applications/special-ops/input/values-gcp-tmra-river-ksa-stg.yaml`):
-  issuer `https://oauth.id.jumpcloud.com/`, groups via the `memberOf` claim, scopes
-  `openid profile email groups`.
-- **Secret pattern**: client ID/secret in Vault
-  (`internal/data/secrets/argocd-jumpcloud-oauth`) synced via **external-secrets**
-  (`vault-external-secrets` SecretStore).
-- **Panels self-auth** behind `internal-ingress-nginx` (no oauth2-proxy; the Gloo
-  `external-auth-service` is for backend API JWT only and is disabled in panel
-  templates).
-
-Steps when unblocked: register a JumpCloud OIDC app (redirect URIs
-`https://previews[-staging].hostleaf.cloud/api/auth/callback/jumpcloud`), store
-secrets in Vault (`internal/data/secrets/previews-jumpcloud-oauth`), sync via an
-`ExternalSecret`, add the provider to `auth`, and add a "Sign in with JumpCloud"
-button. Email/password can then stay (dual login) or be disabled.
-
-## 6. Infra changes (deployment)
-
-When the dashboard ships (PRD rollout phase 3), the Helm chart (mirror
-`helm-charts/frontend-services/cpg-control-panel/main/templates/ui.yaml` —
-`internal-ingress-nginx` Ingress + Service + Deployment) must inject the auth env at
-runtime alongside `DATABASE_URL`/`GCS_*`:
-
-- `BETTER_AUTH_SECRET` (from Vault via `ExternalSecret`)
-- `BETTER_AUTH_URL=https://previews[-staging].hostleaf.cloud`
-
-No new infra primitive; ArgoCD `Application` + `everything-gitlab` build/deploy as
-planned.
-
-## 7. Open decisions
-
-- Restrict signup to email domains now, or open to any email? (Recommended:
-  restrict.)
-- Require email verification at launch (needs an email sender), or defer?
-- Minimum password policy (default here: 12 chars).
+Both take effect on the target's next session refresh (within the WorkOS
+access-token lifetime); a suspended user is blocked from new logins immediately.
+Admins can't change their own role or suspend themselves. There is no password
+management (OAuth only). The very first admin comes from `ADMIN_EMAILS`.

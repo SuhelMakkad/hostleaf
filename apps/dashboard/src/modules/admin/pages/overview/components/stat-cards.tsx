@@ -1,6 +1,6 @@
 import { Card, CardDescription, CardHeader, CardTitle } from '@workspace/ui/components/card';
 import { Skeleton } from '@workspace/ui/components/skeleton';
-import { FolderGit2, Radio, Tags, Users } from 'lucide-react';
+import { FolderGit2, Tags, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { AdminOverview } from '@/server/features/admin';
 
@@ -9,7 +9,6 @@ type Stat = { key: keyof AdminOverview; label: string; icon: LucideIcon };
 const STATS: Stat[] = [
   { key: 'totalProjects', label: 'Projects', icon: FolderGit2 },
   { key: 'totalUsers', label: 'Users', icon: Users },
-  { key: 'activeSessions', label: 'Active sessions', icon: Radio },
   { key: 'totalLabels', label: 'Labels', icon: Tags },
 ];
 
@@ -22,7 +21,7 @@ export function StatCards({
   isLoading: boolean;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
       {STATS.map(({ key, label, icon: Icon }) => (
         <Card key={key}>
           <CardHeader>

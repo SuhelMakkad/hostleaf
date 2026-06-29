@@ -14,7 +14,7 @@ import {
 import { useTRPC } from '@/components/providers/trpc';
 import { UserActions } from './components/user-actions';
 
-/** Admin users page: list every user with role/ban management actions. */
+/** Admin users page: list every user with role/suspension management actions. */
 export function AdminUsersPage() {
   const trpc = useTRPC();
   const { data: users, isLoading } = useQuery(trpc.admin.listUsers.queryOptions());
@@ -72,10 +72,8 @@ export function AdminUsersPage() {
                   {new Date(user.createdAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
-                  {user.banned ? (
-                    <Badge variant="destructive" title={user.banReason ?? undefined}>
-                      Banned
-                    </Badge>
+                  {user.suspended ? (
+                    <Badge variant="destructive">Suspended</Badge>
                   ) : (
                     <span className="text-sm text-muted-foreground">Active</span>
                   )}
