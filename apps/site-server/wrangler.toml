@@ -1,0 +1,39 @@
+# Cloudflare Worker that serves hosted static sites from R2 on the per-project
+# wildcard subdomain `*.previews.hostleaf.cloud`. It replaces the former Go
+# site-server: same behavior (subdomain resolution, per-site access tokens,
+# traffic accounting, cache purge) re-implemented on the Workers runtime.
+#
+# Secrets (set with `wrangler secret put <NAME>`, NOT committed here):
+#   DATABASE_URL              Neon connection string (HTTP serverless driver)
+#   STORAGE_ENDPOINT          R2 S3 endpoint: https://<account>.r2.cloudflarestorage.com
+#   STORAGE_BUCKET            R2 bucket name (e.g. previews)
+#   STORAGE_ACCESS_KEY_ID     R2 access key id
+#   STORAGE_SECRET_ACCESS_KEY R2 secret access key
+#   PREVIEWS_ACCESS_SECRET    HMAC secret; MUST equal the dashboard's SITE_ACCESS_SECRET
+#   PREVIEWS_PURGE_TOKEN      bearer guarding /internal/cache/purge; MUST equal the
+#                             dashboard's SITE_SERVER_PURGE_TOKEN
+#   PREVIEWS_DASHBOARD_URL    dashboard origin for the /access redirect
+#
+# For local dev these go in `.dev.vars` (see .dev.vars.example).
+name = "previews-site-server"
+main = "src/index.ts"
+compatibility_date = "2025-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+# Non-secret config. Override per environment as needed.
+[vars]
+PREVIEWS_DOMAIN = "previews.hostleaf.cloud"
+STORAGE_REGION = "auto"
+
+# Subdomain → project resolver cache (see src/resolver.ts). Create with
+# `wrangler kv namespace create RESOLVER_CACHE` and paste the id below.
+[[kv_namespaces]]
+binding = "RESOLVER_CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# The wildcard route is attached to the production zone. Every hosted site
+# (`<id>.previews.hostleaf.cloud`) flows through this Worker; the apex
+# `previews.hostleaf.cloud` (the dashboard) is NOT matched by `*.previews`.
+[[routes]]
+pattern = "*.previews.hostleaf.cloud/*"
+zone_name = "hostleaf.cloud"

@@ -1,95 +1,58 @@
-# site-server
+# site-server (Cloudflare Worker)
 
-A small, production-grade Go service that streams hosted static sites from
-Google Cloud Storage. Each project is served from its own subdomain:
+Serves hosted static sites from Cloudflare R2 on the per-project wildcard
+subdomain `*.previews.hostleaf.cloud`. A TypeScript Worker that replaces the
+former Go service with identical behavior.
 
-```
-https://<subdomain>.previews.hostleaf.cloud/<path>  ->  gs://<bucket>/<id>/<path>
-```
+## What it does
 
-The Host header's first label is the project's user-chosen **subdomain**, which
-is decoupled from the immutable project **id** (the GCS prefix) so it can be
-renamed. The subdomain is resolved to an id against the metadata Postgres and
-cached in memory; objects are then streamed from GCS.
+- **Resolve** the Host's first label → project `{id, visibility}` via Neon
+  (`@neondatabase/serverless`), cached in Workers **KV** (`RESOLVER_CACHE`).
+- **Serve** `<id>/<path>` from R2 over the S3 API (`aws4fetch`): `index.html`
+  fallback, optional `404.html`, `ETag`/`If-None-Match` → 304, security headers,
+  and `Cache-Control` (`public, max-age=60` public; `private, no-store` private).
+- **Gate** private/shared sites: verify the per-site HMAC access token (cookie
+  `__preview_access`), else redirect to the dashboard `/access` handshake. The
+  token format is byte-compatible with the dashboard
+  (`apps/dashboard/src/server/auth/site-access.ts`) — see `src/access.test.ts`.
+- **Edge cache** public responses in `caches.default`.
+- **Account** per-project request/byte traffic into `project_traffic` (async via
+  `ctx.waitUntil`).
+- **Purge** endpoint `POST /internal/cache/purge` (bearer `PREVIEWS_PURGE_TOKEN`):
+  invalidates KV resolver entries (`subdomains`) and edge content (`urls`).
 
-See the monorepo [`README`](../../README.md) for how this fits with the
-dashboard and local dev infra.
+## Layout
 
-## Project structure
+| File | Responsibility |
+|------|----------------|
+| `src/index.ts` | fetch handler, routing, serving, access handshake |
+| `src/resolver.ts` | subdomain → project (Neon + KV) |
+| `src/storage.ts` | R2/S3 object reads (aws4fetch) |
+| `src/access.ts` | HMAC token verification + cookie parsing |
+| `src/traffic.ts` | per-request traffic upsert |
+| `src/purge.ts` | cache-purge endpoint |
+| `src/paths.ts` | host/path mapping + content types |
 
-The service follows the platform's `cmd/` + `internal/` layout (mirroring
-`shopping-adtech`): a thin entrypoint under `cmd/` wires together focused,
-independently testable packages under `internal/`.
-
-```
-site-server/
-├── cmd/
-│   └── site-server/        # entrypoint: load config, wire deps, graceful shutdown
-│       └── main.go
-├── internal/
-│   ├── config/             # env -> validated Config (single source of truth)
-│   ├── telemetry/          # structured JSON logging via log/slog
-│   ├── resolver/           # subdomain -> project id, cached against Postgres
-│   ├── storage/            # object-store abstraction (GCS adapter behind a Store interface)
-│   └── server/             # HTTP layer: routing, handlers, middleware, purge endpoint
-├── Dockerfile              # multi-stage build -> distroless nonroot image
-├── Makefile                # fmt / vet / lint / test / build helpers
-├── .golangci.yml           # linter configuration
-└── .env.example            # documented configuration
-```
-
-### Design notes
-
-- **Dependency injection via interfaces.** `server` depends on the `Resolver`
-  and `storage.Store` interfaces rather than concrete GCS/Postgres types, so the
-  HTTP handlers are fully unit-tested with in-memory fakes (no cloud or DB
-  needed).
-- **Centralized, validated config.** All environment access lives in
-  `internal/config`; `Load()` applies defaults and returns a descriptive error
-  for missing/invalid values instead of failing deep in the call stack.
-- **Structured logging.** `internal/telemetry` installs a JSON `slog` handler
-  with renamed `message`/`timestamp` keys and an `app` label, matching the
-  platform log pipeline.
-- **Graceful shutdown.** The entrypoint listens for `SIGINT`/`SIGTERM` and
-  drains in-flight requests within `PREVIEWS_SHUTDOWN_TIMEOUT`.
-- **Defense in depth.** Request paths are cleaned and constrained to the
-  project prefix (no traversal), security headers are set on every response, the
-  purge endpoint uses a constant-time bearer-token check, and the server sets a
-  `ReadHeaderTimeout`.
-
-## Configuration
-
-All configuration is via environment variables — see [`.env.example`](.env.example)
-for the full list, defaults, and descriptions. `PREVIEWS_BUCKET` and
-`DATABASE_URL` are required; everything else has a sensible default.
-
-## Endpoints
-
-| Method     | Path                     | Purpose                                                            |
-|------------|--------------------------|--------------------------------------------------------------------|
-| GET / HEAD | `/*`                     | Serve the hosted site for the requesting subdomain.                |
-| GET        | `/healthz`               | Liveness/readiness probe (`200 ok`).                               |
-| POST       | `/internal/cache/purge`  | Invalidate cached subdomains (bearer-token auth; only if enabled). |
-
-## Local development
-
-From the monorepo root:
+## Develop
 
 ```bash
-pnpm infra:up          # Postgres + GCS emulator
-pnpm db:migrate
-pnpm seed:gcs          # sample site at http://test.localhost:8080
-pnpm site-server:dev   # runs ./cmd/site-server against the emulator
+cp .dev.vars.example .dev.vars   # fill in DATABASE_URL (Neon dev branch)
+pnpm dev                         # wrangler dev on :8787
+pnpm test                        # unit tests
+pnpm typecheck
 ```
 
-## Common tasks
+Storage points at the local MinIO container (`docker compose`, see the repo
+README). The Worker needs Neon's HTTP protocol, so for end-to-end local serving
+point `DATABASE_URL` at a Neon dev branch shared with the dashboard.
+
+## Deploy
 
 ```bash
-make help          # list targets
-make run           # run locally (expects env to be set)
-make test          # unit tests with the race detector
-make test-cover    # tests + coverage summary
-make check         # fmt-check + vet + lint + test (CI gate)
-make build         # build ./bin/site-server
-make lint-install  # install golangci-lint into ./bin
+wrangler kv namespace create RESOLVER_CACHE   # paste id into wrangler.toml
+wrangler secret put DATABASE_URL              # + STORAGE_*, PREVIEWS_* secrets
+pnpm deploy
 ```
+
+Secrets `PREVIEWS_ACCESS_SECRET` / `PREVIEWS_PURGE_TOKEN` must equal the
+dashboard's `SITE_ACCESS_SECRET` / `SITE_SERVER_PURGE_TOKEN`.
