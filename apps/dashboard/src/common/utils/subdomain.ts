@@ -1,7 +1,7 @@
 /**
  * Subdomain labels are user-chosen DNS labels served at `<subdomain>.<host>`
  * (see {@link import('./site-url').siteUrl}). They are decoupled from a
- * project's immutable `id` (which remains the GCS prefix), so they can be
+ * project's immutable `id` (which remains the object-store prefix), so they can be
  * picked at creation time and changed later. These rules keep a label both
  * DNS-valid and unambiguous.
  */

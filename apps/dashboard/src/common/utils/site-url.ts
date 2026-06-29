@@ -6,12 +6,12 @@ import { env } from '@/utils/env';
  * PRD §8. The subdomain is user-chosen (or a random id) and may be renamed; the
  * site-server resolves it back to the project's immutable storage prefix.
  *
- *   - local:      http://<subdomain>.localhost:8080
+ *   - local:      http://<subdomain>.localhost:8787
  *   - staging:    https://<subdomain>.previews-staging.hostleaf.cloud
  *   - production: https://<subdomain>.previews.hostleaf.cloud
  *
  * `*.localhost` resolves to 127.0.0.1 in modern browsers with zero setup, so
- * the same subdomain model works locally against the site-server container.
+ * the same subdomain model works locally against the site-server Worker.
  */
 export function siteUrl(subdomain: string): string {
   const host = env.NEXT_PUBLIC_SITE_HOST;

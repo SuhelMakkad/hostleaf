@@ -140,7 +140,7 @@ export type StorageUsage = {
 /**
  * Storage consumed across the platform plus the heaviest projects. Aggregates a
  * bucket-wide listing (see `usageByProject`) and joins project names for the
- * top `limit`. The GCS scan is the cost here — fine at the current scale.
+ * top `limit`. The bucket-wide object scan is the cost here — fine at the current scale.
  */
 export const getStorageUsage = async (limit = DEFAULT_TOP): Promise<StorageUsage> => {
   const usage = await usageByProject();
@@ -186,7 +186,7 @@ export type TrafficUsage = {
 
 /**
  * Hosted-site traffic over the last `days`, read from the `project_traffic`
- * rollup the Go site-server maintains. Returns headline totals, a per-day
+ * rollup the site-server Worker maintains. Returns headline totals, a per-day
  * request series for the chart, and the busiest projects.
  */
 export const getTrafficUsage = async (

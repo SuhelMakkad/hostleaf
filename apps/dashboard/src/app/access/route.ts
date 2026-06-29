@@ -8,8 +8,8 @@ import { env } from '@/utils/env';
 /**
  * Per-site access handshake (control plane side).
  *
- * The Go site-server redirects unauthenticated viewers of a private/shared site
- * here as `GET /access?next=<original preview URL>`. We verify the dashboard
+ * The site-server Worker redirects unauthenticated viewers of a private/shared
+ * site here as `GET /access?next=<original preview URL>`. We verify the dashboard
  * session (its host-only cookie — never shared across subdomains, PRD §8) and
  * the viewer's authorization, then mint a short-lived signed token and bounce
  * back to the preview host's `/__preview/access` endpoint, which sets a host-only

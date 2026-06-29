@@ -3,74 +3,83 @@
 > A simple, internal Vercel/GitHub-Pages alternative ("Previews"). PMs and designers upload static
 > HTML (single or multiple files) and get a shareable URL
 > `https://<uuid>.previews.hostleaf.cloud` that renders their site.
+>
+> **Hosting note (updated):** the platform now runs on a Cloudflare + Railway + Neon stack rather
+> than GCP/Kubernetes. Object storage is **Cloudflare R2** (S3-compatible); the serving layer is a
+> **Cloudflare Worker** on `*.previews.hostleaf.cloud`; the dashboard runs as a container on
+> **Railway**; metadata is **Neon** Postgres. Sections below that describe GCS/Workload Identity,
+> the Go service, or Helm/ArgoCD reflect the original design — see §3/§5/§9 for the current shape.
 
 ## 1. Goal & constraints
 
 - Internal users create a "project", upload one or many static files, and get a URL
   `https://<uuid>.previews.hostleaf.cloud` that renders their site.
-- **Internal-only** access (served via `internal-ingress-nginx`, reachable on VPC/VPN).
 - **Static files only** — no per-project server runtimes. The only long-lived backend is the platform itself.
-- Serving layer is a **custom Go service** streaming from GCS.
-- Control plane is a **Next.js app** (frontend + backend/API routes).
+- Serving layer is a **Cloudflare Worker** streaming from R2.
+- Control plane is a **Next.js app** (frontend + backend/API routes), hosted on Railway.
 - Codebase is a **pnpm monorepo** with both apps under `apps/`.
-- Fits the existing GitOps model (ArgoCD + Helm + GitLab CI), no new infra primitives.
 
 ### Repository layout (pnpm monorepo)
 
-```
+```text
 .
 ├── pnpm-workspace.yaml
 ├── package.json                 # root: shared scripts, dev tooling
+├── docker-compose.yml           # local Postgres + MinIO
 ├── apps/
 │   ├── dashboard/               # Next.js (frontend + backend/API routes) — control plane
 │   │   ├── package.json
-│   │   └── Dockerfile
-│   └── site-server/             # Go service — serves hosted static sites from GCS
-│       ├── go.mod
-│       ├── main.go
-│       └── Dockerfile
+│   │   └── Dockerfile           # deployed to Railway
+│   └── site-server/             # Cloudflare Worker — serves hosted static sites from R2
+│       ├── package.json
+│       ├── wrangler.toml
+│       └── src/index.ts
 └── packages/                    # (optional) shared TS config, types, ui
 ```
 
-`pnpm-workspace.yaml` includes `apps/*` (and `packages/*`). The Go app lives in the same repo for
-single-source-of-truth and unified CI, but is built with the Go toolchain (not pnpm).
+`pnpm-workspace.yaml` includes `apps/*` (and `packages/*`). Both apps are TypeScript; the Worker is
+built and deployed with `wrangler`.
 
 ## 3. Architecture
 
-```
-Browser (on VPN)
+```text
+Browser
    │  https://<uuid>.previews.hostleaf.cloud
    ▼
-internal-ingress-nginx  ── wildcard Ingress + wildcard TLS cert
-   │  (single Ingress: host "*.previews.hostleaf.cloud")
+Cloudflare  ── wildcard DNS + TLS for *.previews.hostleaf.cloud
+   │  Worker route "*.previews.hostleaf.cloud/*"
    ▼
-apps/site-server (Go, stateless Deployment, Workload Identity)
-   │  Host header → uuid → GCS object stream
+apps/site-server (Cloudflare Worker)
+   │  Host header → subdomain → uuid → R2 object stream
+   │  + per-site access tokens, KV resolver cache, edge content cache, traffic
    ▼
-GCS bucket  gs://previews/<uuid>/<path>
-   ▲  writes (create project, upload, delete)
+Cloudflare R2  s3://previews/<uuid>/<path>
+   ▲  writes via presigned PUT (browser → R2) and server ops (rename/delete)
    │
-apps/dashboard (Next.js frontend + API routes, SSO-gated)  ── metadata in Postgres
+apps/dashboard (Next.js on Railway, auth-gated)  ── metadata in Neon Postgres
 ```
 
-Everything that scales per-project lives in **GCS object prefixes**, not Kubernetes. The
-K8s/DNS/cert resources are provisioned **once**; adding a project never touches the cluster.
+Everything that scales per-project lives in **R2 object prefixes**, not in the platform. The
+Cloudflare/DNS/Worker resources are provisioned **once**; adding a project never touches infra.
 
 ## 5. Component 1 — `site-server` (serving layer)
 
-A small stateless Go service at `apps/site-server` (one Deployment + HPA, no PVC):
+A stateless **Cloudflare Worker** at `apps/site-server`, on the route `*.previews.hostleaf.cloud/*`:
 
-1. Read `Host` header → take the first label as `uuid`.
-2. Map request path → GCS object `gs://previews/<uuid>/<path>`.
-3. Directory/empty path → serve `<uuid>/index.html`; 404 → optional `404.html`; optional SPA fallback.
-4. Stream the object with correct `Content-Type` (by extension), `ETag`/`Cache-Control`, and
+1. Read `Host` header → take the first label as the subdomain → resolve to `uuid` + visibility via
+   Neon (cached in Workers KV).
+2. Map request path → R2 object `s3://previews/<uuid>/<path>` (path-traversal-safe).
+3. Directory/empty path → serve `<uuid>/index.html`; 404 → optional `404.html`.
+4. Stream the object with correct `Content-Type`, `ETag`/`If-None-Match` (304), `Cache-Control`, and
    security headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`).
-5. GCS access via Workload Identity (ambient credentials).
+5. Private/shared sites require a valid per-site HMAC access token (cookie), else redirect to the
+   dashboard `/access` handshake. Public responses are edge-cached (`caches.default`); per-request
+   traffic is upserted to `project_traffic`.
+6. R2 access over the S3 API (`aws4fetch`) — the same code path targets MinIO locally.
 
-Built from `apps/site-server/Dockerfile` (Go toolchain, multi-stage → distroless/static image) and
-deployed via a new Helm chart under `helm-charts/frontend-services/previews-site-server/`
-plus an ArgoCD Application, following the `cpg-control-panel` layout. A single service serves all
-projects.
+Deployed with `wrangler` (see `apps/site-server/wrangler.toml`). A single Worker serves all
+projects. Secrets `PREVIEWS_ACCESS_SECRET`/`PREVIEWS_PURGE_TOKEN` mirror the dashboard's
+`SITE_ACCESS_SECRET`/`SITE_SERVER_PURGE_TOKEN`.
 
 **Security hardening:** normalize/validate the path (reject `..` traversal), ensure the resolved
 object stays under the `<uuid>/` prefix, never serve outside the bucket, no `exec`/`eval`, no
@@ -79,9 +88,9 @@ logging of sensitive URL data.
 ## 6. Component 2 — `dashboard` (control plane)
 
 A **Next.js app** at `apps/dashboard` handling both frontend (UI) and backend (API routes /
-route handlers), deployed like the existing `frontend-services`, behind `internal-ingress-nginx`
-at a fixed host such as `previews.hostleaf.cloud`. Built from `apps/dashboard/Dockerfile`
-(Node, `next build` standalone output).
+route handlers), deployed as a container on **Railway** at the fixed host
+`previews.hostleaf.cloud`. Built from `apps/dashboard/Dockerfile` (Node, `next build` standalone
+output).
 
 Features:
 
@@ -91,18 +100,19 @@ Features:
 - **Upload**: drag-and-drop single file, multiple files, or a `.zip` expanded into the prefix.
   Enforce allowed types (html/css/js/img/fonts/json/svg), max size, file count.
 - **List / open / delete** projects; deleting removes the GCS prefix.
-- Metadata store: reuse existing Postgres in infra.
-- GCS writes happen server-side from Next.js API routes via Workload Identity (no keys in the browser).
+- Metadata store: Neon Postgres (`DATABASE_URL`, pooled connection).
+- Uploads go **directly to R2** from the browser via presigned PUT URLs the dashboard issues after
+  validating path/type/size; server-side ops (rename/delete/editor saves) use R2 with API creds.
 
 This is "one managed service you own" — not arbitrary user server hosting.
 
 ## 7. Request lifecycle (end to end)
 
 1. PM logs into `previews.hostleaf.cloud`, clicks "New project" → gets `7f3e…uuid`.
-2. Drags in `index.html` + `assets/` (or a zip) → `dashboard` API route writes to
-   `gs://previews/7f3e…/…`.
+2. Drags in `index.html` + `assets/` (or a zip; expanded in the browser) → the dashboard issues
+   presigned URLs and the files PUT directly to `s3://previews/7f3e…/…`.
 3. App shows `https://7f3e….previews.hostleaf.cloud`.
-4. Colleague (on VPN) opens it → internal LB → `site-server` → streams from GCS → renders.
+4. Colleague opens it → Cloudflare → `site-server` Worker → streams from R2 → renders.
    Multi-page works because relative links resolve to other objects under the same prefix.
 
 ## 8. Security considerations
@@ -113,23 +123,23 @@ This is "one managed service you own" — not arbitrary user server hosting.
   `dashboard` session cookie host-only on `previews.hostleaf.cloud`.
 - **Internal-only**: served on the private LB, not exposed to the internet — limits stored-XSS
   blast radius.
-- **Upload validation**: type/size/count limits, path-traversal protection, zip-bomb guard.
-- No secrets in repo; GCS via Workload Identity; Postgres creds via Vault/external-secrets.
+- **Upload validation**: type/size/count limits, path-traversal protection, presigned URLs pin
+  content-type and length so a client can't smuggle a different type or oversize body.
+- No secrets in repo; R2 via API tokens, Neon via connection string, Worker secrets via
+  `wrangler secret` / Railway env — never committed.
 
 ## 9. Rollout phases
 
-0. **Monorepo bootstrap**: init pnpm workspace (`pnpm-workspace.yaml`, root `package.json`),
-   scaffold `apps/dashboard` (Next.js) and `apps/site-server` (Go), add per-app Dockerfiles.
-2. **`apps/site-server`**: Go service + Helm chart + ArgoCD app + GitLab CI build (mirror
-   `cpg-control-panel` `01-build.yaml` / `02-deploy.yaml` + the `HELM_VALUE_REPO` image-tag
-   trigger). Validate by placing files in a test prefix and hitting
-   `test.previews.hostleaf.cloud`.
-3. **`apps/dashboard`**: Next.js UI + API routes + Postgres schema; wire SSO; deploy behind
-   internal ingress.
+1. **`apps/site-server`** (Cloudflare Worker): deploy with `wrangler` on the route
+   `*.previews.hostleaf.cloud/*`; create the R2 bucket + KV namespace; set secrets. Validate by
+   seeding a test prefix and hitting `test.previews.hostleaf.cloud`.
+2. **`apps/dashboard`** (Railway): Next.js UI + API + presigned uploads + Neon schema; wire auth;
+   attach the custom domain `previews.hostleaf.cloud`.
+3. **Cloudflare/DNS**: wildcard `*.previews` → Worker; apex `previews` → Railway; R2 + KV provisioned.
 4. **Pilot** with the PM/design team; add TTL/quotas/cleanup as needed.
 
 ## 10. Open questions
 
-- **SSO provider**: which internal IdP should `dashboard` use?
+- **Auth provider**: email/password is in place (Better Auth); add OIDC SSO later?
 - **Retention/quotas**: auto-expire sites after N days? per-project size cap?
-- **GCS bucket provisioning**: is there an IaC repo for GCP buckets/SAs, or are they created manually?
+- **R2/KV provisioning**: manage the R2 bucket, KV namespace, and tokens by hand or via IaC?

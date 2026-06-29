@@ -30,7 +30,7 @@ export type Visibility = (typeof VISIBILITIES)[number];
  * One row per hosted site.
  *
  * `id` is a short, immutable nanoid that is the project's stable identity and
- * its GCS object prefix (`gs://<bucket>/<id>/<path>`). It never changes, so
+ * its object-store prefix (`<bucket>/<id>/<path>` in R2). It never changes, so
  * hosted files never move.
  *
  * `subdomain` is the user-facing DNS label the site is served at
@@ -146,7 +146,7 @@ export type NewLabel = typeof labels.$inferInsert;
  * (`INSERT ... ON CONFLICT (project_id, day) DO UPDATE SET requests = ... + EXCLUDED...`),
  * so the serving hot path never blocks on the dashboard DB.
  *
- * `projectId` is the project's immutable id (its GCS prefix). No FK to
+ * `projectId` is the project's immutable id (its object-store prefix). No FK to
  * `projects` on purpose: this is an independent append-only rollup, so a flush
  * can't fail because a project was deleted mid-batch. Stale rows for deleted
  * projects are harmless (and filtered out when joined for display).

@@ -2,7 +2,7 @@ import { customAlphabet } from 'nanoid';
 
 /**
  * Project ids double as DNS subdomain labels (`<id>.previews.hostleaf.cloud`)
- * and GCS object prefixes (`gs://<bucket>/<id>/<path>`), so the alphabet is
+ * and object-store prefixes (`<bucket>/<id>/<path>` in R2), so the alphabet is
  * restricted to lowercase letters and digits — RFC 1123 label-safe, with none
  * of nanoid's default `_`/`-`/uppercase characters that DNS would reject or
  * case-fold. 12 chars over a 36-symbol alphabet (~62 bits) keeps URLs short
