@@ -11,8 +11,13 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
+import { PLAN_LABELS } from '@/lib/plan-limits';
 import { useTRPC } from '@/components/providers/trpc';
 import { UserActions } from './components/user-actions';
+
+/** Stripe statuses that mean the subscription isn't cleanly active — surfaced as
+ * a subtext under the plan badge so admins can spot billing problems. */
+const PROBLEM_STATUSES = new Set(['past_due', 'unpaid', 'incomplete', 'incomplete_expired']);
 
 /** Admin users page: list every user with role/suspension management actions. */
 export function AdminUsersPage() {
@@ -26,6 +31,7 @@ export function AdminUsersPage() {
         <TableRow>
           <TableHead>User</TableHead>
           <TableHead>Role</TableHead>
+          <TableHead>Plan</TableHead>
           <TableHead className="text-right">Projects</TableHead>
           <TableHead>Joined</TableHead>
           <TableHead>Status</TableHead>
@@ -36,14 +42,14 @@ export function AdminUsersPage() {
         {isLoading ? (
           Array.from({ length: 5 }).map((_, i) => (
             <TableRow key={i}>
-              <TableCell colSpan={6}>
+              <TableCell colSpan={7}>
                 <Skeleton className="h-8 w-full" />
               </TableCell>
             </TableRow>
           ))
         ) : !users || users.length === 0 ? (
           <TableRow>
-            <TableCell colSpan={6} className="py-8 text-center text-sm text-muted-foreground">
+            <TableCell colSpan={7} className="py-8 text-center text-sm text-muted-foreground">
               No users yet.
             </TableCell>
           </TableRow>
@@ -66,6 +72,28 @@ export function AdminUsersPage() {
                 </TableCell>
                 <TableCell>
                   {isAdmin ? <Badge>Admin</Badge> : <Badge variant="secondary">Member</Badge>}
+                </TableCell>
+                <TableCell>
+                  {user.plan === 'free' ? (
+                    <Badge variant="outline">{PLAN_LABELS[user.plan]}</Badge>
+                  ) : (
+                    <Badge>{PLAN_LABELS[user.plan]}</Badge>
+                  )}
+                  {user.subscriptionStatus &&
+                    PROBLEM_STATUSES.has(user.subscriptionStatus) && (
+                      <div className="mt-0.5 text-xs text-destructive">
+                        {user.subscriptionStatus.replace(/_/g, ' ')}
+                      </div>
+                    )}
+                  {user.plan !== 'free' &&
+                    user.subscriptionStatus === 'trialing' && (
+                      <div className="mt-0.5 text-xs text-muted-foreground">Trialing</div>
+                    )}
+                  {user.plan !== 'free' && user.currentPeriodEnd && (
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                      Renews {new Date(user.currentPeriodEnd).toLocaleDateString()}
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{user.projectCount}</TableCell>
                 <TableCell className="text-sm text-muted-foreground">

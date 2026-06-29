@@ -1,8 +1,9 @@
 import { count, desc, gt, gte, inArray, sql } from 'drizzle-orm';
+import { isPlanSlug, type PlanSlug } from '@/lib/plan-limits';
 import { usageByProject } from '@/lib/storage';
 import { userIsSuspended, userRole, workos } from '@/server/auth';
 import { db } from '@/server/db';
-import { projects, projectTraffic } from '@/server/db/schema';
+import { projects, projectTraffic, subscriptions } from '@/server/db/schema';
 import { listLabels, type LabelListItem } from '@/server/features/labels';
 
 /** Default window for the time-series charts. */
@@ -99,27 +100,45 @@ export type AdminUser = {
   suspended: boolean;
   createdAt: string;
   projectCount: number;
+  /** Effective billing tier — `free` when the user has no subscription row. */
+  plan: PlanSlug;
+  /** Raw Stripe status (`active` | `trialing` | `past_due` | …), null if never
+   * subscribed. */
+  subscriptionStatus: string | null;
+  /** End of the current paid period (ISO), null on Free / never subscribed. */
+  currentPeriodEnd: string | null;
 };
 
 /**
  * Every WorkOS user with how many projects they own, newest first. Powers the
  * admin users page. Role and suspension come from WorkOS user metadata; project
- * counts are joined by owner email from Postgres.
+ * counts and billing tier are joined by owner email from Postgres.
  */
 export const listAllUsers = async (): Promise<AdminUser[]> => {
-  const [users, ownerCounts] = await Promise.all([
+  const [users, ownerCounts, subs] = await Promise.all([
     workos.userManagement.listUsers().then((page) => page.autoPagination()),
     db
       .select({ owner: projects.owner, projectCount: count(projects.id) })
       .from(projects)
       .groupBy(projects.owner),
+    db
+      .select({
+        email: subscriptions.email,
+        planSlug: subscriptions.planSlug,
+        subscriptionStatus: subscriptions.subscriptionStatus,
+        currentPeriodEnd: subscriptions.currentPeriodEnd,
+      })
+      .from(subscriptions),
   ]);
 
   const countByEmail = new Map(ownerCounts.map((row) => [row.owner, row.projectCount]));
+  const subByEmail = new Map(subs.map((row) => [row.email, row]));
 
   return users
     .map((u) => {
       const name = u.name || [u.firstName, u.lastName].filter(Boolean).join(' ').trim() || u.email;
+      // Subscriptions are keyed on the lowercased email (matches projects.owner).
+      const sub = subByEmail.get(u.email.toLowerCase());
       return {
         id: u.id,
         name,
@@ -128,6 +147,9 @@ export const listAllUsers = async (): Promise<AdminUser[]> => {
         suspended: userIsSuspended(u),
         createdAt: u.createdAt,
         projectCount: countByEmail.get(u.email) ?? 0,
+        plan: sub && isPlanSlug(sub.planSlug) ? sub.planSlug : 'free',
+        subscriptionStatus: sub?.subscriptionStatus ?? null,
+        currentPeriodEnd: sub?.currentPeriodEnd?.toISOString() ?? null,
       };
     })
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
