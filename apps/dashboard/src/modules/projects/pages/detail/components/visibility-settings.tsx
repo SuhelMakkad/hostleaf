@@ -5,16 +5,16 @@ import { Globe, Lock, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+import { Button } from '@workspace/ui/components/button';
+import { Field, FieldLabel } from '@workspace/ui/components/field';
+import { Input } from '@workspace/ui/components/input';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@workspace/ui/components/select';
 import type { Visibility } from '@/server/db/schema';
 
 const OPTIONS: { value: Visibility; label: string; icon: typeof Globe; hint: string }[] = [

@@ -4,7 +4,12 @@
 // accounting, and cache purge — plus an edge content cache (caches.default).
 //
 //   https://<subdomain>.previews.hostleaf.cloud/<path>  ->  <bucket>/<id>/<path>
-import { ACCESS_COOKIE_MAX_AGE, ACCESS_COOKIE_NAME, accessCookie, verifyAccessToken } from './access';
+import {
+  ACCESS_COOKIE_MAX_AGE,
+  ACCESS_COOKIE_NAME,
+  accessCookie,
+  verifyAccessToken,
+} from './access';
 import type { Env } from './env';
 import { contentTypeFor, objectPath, safeNextPath, subdomainLabel } from './paths';
 import { handlePurge } from './purge';

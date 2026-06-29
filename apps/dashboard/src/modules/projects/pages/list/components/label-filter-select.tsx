@@ -1,14 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useTRPC } from '@/components/providers/trpc';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from '@workspace/ui/components/select';
+import { useTRPC } from '@/components/providers/trpc';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import { ALL_LABELS, useLabelFilter } from '../hooks/use-label-filter';
 

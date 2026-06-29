@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import { routes } from '@/constants/routes';
 import { authClient } from '@/lib/auth-client';
 

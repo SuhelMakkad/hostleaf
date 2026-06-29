@@ -4,7 +4,7 @@ import type { OnMount } from '@monaco-editor/react';
 import { useEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 import dynamic from 'next/dynamic';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton } from '@workspace/ui/components/skeleton';
 
 // `ssr: false` is only legal inside a Client Component (this file). The editor
 // core is fetched at runtime by @monaco-editor/react's loader, so it never

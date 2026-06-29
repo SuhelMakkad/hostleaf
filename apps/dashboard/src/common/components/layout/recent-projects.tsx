@@ -13,7 +13,7 @@ import {
   SidebarMenuItem,
   SidebarMenuSkeleton,
   useSidebar,
-} from '@/components/ui/sidebar';
+} from '@workspace/ui/components/sidebar';
 import { RECENT_PROJECTS_LIMIT, routes } from '@/constants/routes';
 
 /**

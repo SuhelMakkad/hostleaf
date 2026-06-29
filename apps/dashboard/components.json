@@ -14,8 +14,8 @@
   "rtl": false,
   "aliases": {
     "components": "@/components",
-    "utils": "@/utils/cn",
-    "ui": "@/components/ui",
+    "utils": "@workspace/ui/lib/utils",
+    "ui": "@workspace/ui/components",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

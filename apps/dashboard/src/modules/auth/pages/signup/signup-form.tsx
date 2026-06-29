@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
-import { Input, PasswordInput } from '@/components/ui/input';
+import { Button } from '@workspace/ui/components/button';
+import { Field, FieldDescription, FieldError, FieldLabel } from '@workspace/ui/components/field';
+import { Input, PasswordInput } from '@workspace/ui/components/input';
 import { routes } from '@/constants/routes';
 import { authClient } from '@/lib/auth-client';
 

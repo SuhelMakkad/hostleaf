@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // pnpm monorepo: trace from the repo root so the workspace-hoisted
   // node_modules are included in the standalone output.
   outputFileTracingRoot: path.join(__dirname, "../../"),
+  // Transpile the shared UI package, which ships raw TS/TSX source.
+  transpilePackages: ["@workspace/ui"],
 };
 
 export default nextConfig;

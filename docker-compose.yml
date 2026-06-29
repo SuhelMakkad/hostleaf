@@ -19,11 +19,11 @@ services:
       POSTGRES_PASSWORD: previews
       POSTGRES_DB: previews
     ports:
-      - "5492:5432"
+      - '5492:5432'
     volumes:
       - previews-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U previews"]
+      test: ['CMD-SHELL', 'pg_isready -U previews']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -40,8 +40,8 @@ services:
       MINIO_ROOT_USER: previews
       MINIO_ROOT_PASSWORD: previews-secret
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - '9000:9000'
+      - '9001:9001'
     volumes:
       - ./.data/minio:/data
 

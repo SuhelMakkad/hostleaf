@@ -9,8 +9,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
+} from '@workspace/ui/components/empty';
+import { Skeleton } from '@workspace/ui/components/skeleton';
 import { env } from '@/utils/env';
 import { LabelFilterSelect } from './components/label-filter-select';
 import { NewProjectDialog } from './components/new-project-dialog';

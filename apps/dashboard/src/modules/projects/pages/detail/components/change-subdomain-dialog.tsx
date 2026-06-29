@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import {
   Dialog,
   DialogClose,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@workspace/ui/components/dialog';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { useSubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';
 import { normalizeSubdomain } from '@/utils/subdomain';

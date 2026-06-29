@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@workspace/ui/components/badge';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import type { Label } from '@/server/db/schema';
 import { cn } from '@/utils/cn';

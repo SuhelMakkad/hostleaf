@@ -1,12 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import {
   Dialog,
   DialogClose,
@@ -16,9 +11,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from '@workspace/ui/components/dialog';
+import { Field, FieldLabel } from '@workspace/ui/components/field';
+import { Input } from '@workspace/ui/components/input';
+import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';

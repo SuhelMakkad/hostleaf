@@ -2,9 +2,9 @@
 
 import { Globe, X } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { EmojiPicker, EmojiPickerContent, EmojiPickerSearch } from '@/components/ui/emoji-picker';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Button } from '@workspace/ui/components/button';
+import { EmojiPicker, EmojiPickerContent, EmojiPickerSearch } from '@workspace/ui/components/emoji-picker';
+import { Popover, PopoverContent, PopoverTrigger } from '@workspace/ui/components/popover';
 import { cn } from '@/utils/cn';
 
 /**

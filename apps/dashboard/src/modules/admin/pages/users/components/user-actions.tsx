@@ -14,8 +14,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
+} from '@workspace/ui/components/alert-dialog';
+import { Button } from '@workspace/ui/components/button';
 import {
   Dialog,
   DialogClose,
@@ -24,16 +24,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
+} from '@workspace/ui/components/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from '@workspace/ui/components/dropdown-menu';
+import { Field, FieldDescription, FieldLabel } from '@workspace/ui/components/field';
+import { Input } from '@workspace/ui/components/input';
 import type { AdminUser } from '@/server/features/admin';
 
 /** Row actions for a single user: promote/demote and ban/unban. */

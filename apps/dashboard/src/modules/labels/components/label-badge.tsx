@@ -1,5 +1,5 @@
 import type { useRender } from '@base-ui/react/use-render';
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@workspace/ui/components/badge';
 import { isLabelColor, LABEL_COLOR_CLASSES } from '@/constants/label';
 import { cn } from '@/utils/cn';
 

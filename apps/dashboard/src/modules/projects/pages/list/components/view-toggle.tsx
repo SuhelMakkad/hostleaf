@@ -1,8 +1,8 @@
 'use client';
 
+import { Button } from '@workspace/ui/components/button';
+import { ButtonGroup } from '@workspace/ui/components/button-group';
 import { LayoutGrid, List } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { ButtonGroup } from '@/components/ui/button-group';
 import { cn } from '@/utils/cn';
 import { setViewMode, useViewModeStore, type ViewMode } from '../store';
 

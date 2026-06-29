@@ -33,7 +33,12 @@ describe('verifyAccessToken', () => {
   });
 
   it('rejects a token signed with the wrong secret', async () => {
-    const token = mintToken('the-wrong-secret-also-32-chars-long!!', 'proj_abc', 'a@e.com', future());
+    const token = mintToken(
+      'the-wrong-secret-also-32-chars-long!!',
+      'proj_abc',
+      'a@e.com',
+      future()
+    );
     expect(await verifyAccessToken(SECRET, token, 'proj_abc')).toBeNull();
   });
 

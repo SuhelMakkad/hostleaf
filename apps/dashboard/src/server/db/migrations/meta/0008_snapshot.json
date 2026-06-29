@@ -124,12 +124,8 @@
           "name": "project_labels_project_id_projects_id_fk",
           "tableFrom": "project_labels",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -137,12 +133,8 @@
           "name": "project_labels_label_id_labels_id_fk",
           "tableFrom": "project_labels",
           "tableTo": "labels",
-          "columnsFrom": [
-            "label_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["label_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -150,10 +142,7 @@
       "compositePrimaryKeys": {
         "project_labels_project_id_label_id_pk": {
           "name": "project_labels_project_id_label_id_pk",
-          "columns": [
-            "project_id",
-            "label_id"
-          ]
+          "columns": ["project_id", "label_id"]
         }
       },
       "uniqueConstraints": {},
@@ -213,12 +202,8 @@
           "name": "project_shares_project_id_projects_id_fk",
           "tableFrom": "project_shares",
           "tableTo": "projects",
-          "columnsFrom": [
-            "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["project_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -226,10 +211,7 @@
       "compositePrimaryKeys": {
         "project_shares_project_id_email_pk": {
           "name": "project_shares_project_id_email_pk",
-          "columns": [
-            "project_id",
-            "email"
-          ]
+          "columns": ["project_id", "email"]
         }
       },
       "uniqueConstraints": {},
@@ -289,10 +271,7 @@
       "compositePrimaryKeys": {
         "project_traffic_project_id_day_pk": {
           "name": "project_traffic_project_id_day_pk",
-          "columns": [
-            "project_id",
-            "day"
-          ]
+          "columns": ["project_id", "day"]
         }
       },
       "uniqueConstraints": {},
@@ -494,12 +473,8 @@
           "name": "account_user_id_user_id_fk",
           "tableFrom": "account",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -546,9 +521,7 @@
         "rate_limit_key_unique": {
           "name": "rate_limit_key_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "key"
-          ]
+          "columns": ["key"]
         }
       },
       "policies": {},
@@ -637,12 +610,8 @@
           "name": "session_user_id_user_id_fk",
           "tableFrom": "session",
           "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -652,9 +621,7 @@
         "session_token_unique": {
           "name": "session_token_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "token"
-          ]
+          "columns": ["token"]
         }
       },
       "policies": {},
@@ -743,9 +710,7 @@
         "user_email_unique": {
           "name": "user_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},

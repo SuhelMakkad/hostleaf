@@ -6,7 +6,7 @@ import { FolderUp, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRef, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import { cn } from '@/utils/cn';
 
 interface PickedFile {

@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import {
   Dialog,
   DialogClose,
@@ -15,9 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/components/ui/dialog';
-import { Field, FieldLabel } from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
+} from '@workspace/ui/components/dialog';
+import { Field, FieldLabel } from '@workspace/ui/components/field';
+import { Input } from '@workspace/ui/components/input';
 import { DEFAULT_LABEL_COLOR, LABEL_COLOR_CLASSES, LABEL_COLORS } from '@/constants/label';
 import { cn } from '@/utils/cn';
 import { LABEL_NAME_MAX_LENGTH } from '@/utils/label';

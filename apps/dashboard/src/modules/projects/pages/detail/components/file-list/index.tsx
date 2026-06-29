@@ -4,15 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, ExternalLink, FileText, Folder, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from '@/components/ui/empty';
-import { Skeleton } from '@/components/ui/skeleton';
+} from '@workspace/ui/components/empty';
+import { Skeleton } from '@workspace/ui/components/skeleton';
 import {
   Table,
   TableBody,
@@ -20,7 +20,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
+} from '@workspace/ui/components/table';
 import { formatBytes, formatRelativeTime } from '@/utils/format';
 import { siteUrl } from '@/utils/site-url';
 import { DeleteFileDialog } from './delete-file-dialog';

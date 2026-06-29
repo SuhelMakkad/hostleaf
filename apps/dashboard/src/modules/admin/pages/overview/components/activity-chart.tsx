@@ -2,14 +2,14 @@
 
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
 import { useMemo } from 'react';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardDescription, CardHeader, CardTitle } from '@workspace/ui/components/card';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@/components/ui/chart';
-import { Skeleton } from '@/components/ui/skeleton';
+} from '@workspace/ui/components/chart';
+import { Skeleton } from '@workspace/ui/components/skeleton';
 import type { DailyCount } from '@/server/features/admin';
 
 const chartConfig = { count: { label: 'Count' } } satisfies ChartConfig;

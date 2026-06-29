@@ -22,7 +22,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
   useSidebar,
-} from '@/components/ui/sidebar';
+} from '@workspace/ui/components/sidebar';
 import { routes } from '@/constants/routes';
 import { isActivePath } from '@/utils/nav-active';
 

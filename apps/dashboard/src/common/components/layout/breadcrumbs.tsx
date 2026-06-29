@@ -12,7 +12,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb';
+} from '@workspace/ui/components/breadcrumb';
 import { routes } from '@/constants/routes';
 
 interface Crumb {

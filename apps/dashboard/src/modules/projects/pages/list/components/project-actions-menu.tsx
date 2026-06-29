@@ -1,16 +1,16 @@
 'use client';
 
-import { ExternalLink, FolderOpen, MoreVertical, Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import Link from 'next/link';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from '@workspace/ui/components/dropdown-menu';
+import { ExternalLink, FolderOpen, MoreVertical, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
 import { routes } from '@/constants/routes';
 import { DeleteProjectDialog } from '@/modules/projects/components/delete-project-dialog';
 import type { Label, Project } from '@/server/db/schema';

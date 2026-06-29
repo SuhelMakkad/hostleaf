@@ -1,6 +1,2 @@
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export const cn = (...inputs: ClassValue[]) => {
-  return twMerge(clsx(inputs));
-};
+// Re-exported from the shared UI package so existing `@/utils/cn` imports keep working.
+export { cn } from '@workspace/ui/lib/utils';

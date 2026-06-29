@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import { ColorThemeScript } from '@/components/providers/color-theme';
 import { GlobalProviders } from '@/components/providers/global';
-import '@/styles/globals.css';
+import './globals.css';
 import { cn } from '@/utils/cn';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });

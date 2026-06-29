@@ -19,8 +19,9 @@
 ## 1. Why Better Auth fits here
 
 The dashboard is a standalone full-stack Next.js app (App Router + tRPC + Postgres
-+ GCS). It already has the auth seam wired and waiting in
-`apps/dashboard/src/server/trpc/init.ts`:
+
+- GCS). It already has the auth seam wired and waiting in
+  `apps/dashboard/src/server/trpc/init.ts`:
 
 ```ts
 export const createTRPCContext = async (opts: { headers: Headers }) => {

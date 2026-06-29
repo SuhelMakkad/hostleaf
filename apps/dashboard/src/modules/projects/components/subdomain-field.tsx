@@ -1,13 +1,13 @@
 'use client';
 
 import { Check, Loader2, Pencil, Shuffle } from 'lucide-react';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
+import { Field, FieldDescription, FieldLabel } from '@workspace/ui/components/field';
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-} from '@/components/ui/input-group';
+} from '@workspace/ui/components/input-group';
 import type { SubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';
 import { cn } from '@/utils/cn';
 import { env } from '@/utils/env';

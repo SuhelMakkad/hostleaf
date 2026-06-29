@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button } from '@workspace/ui/components/button';
 import { routes } from '@/constants/routes';
 import { DeleteProjectDialog } from '@/modules/projects/components/delete-project-dialog';
 

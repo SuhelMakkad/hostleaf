@@ -23,15 +23,15 @@ former Go service with identical behavior.
 
 ## Layout
 
-| File | Responsibility |
-|------|----------------|
-| `src/index.ts` | fetch handler, routing, serving, access handshake |
-| `src/resolver.ts` | subdomain → project (Neon + KV) |
-| `src/storage.ts` | R2/S3 object reads (aws4fetch) |
-| `src/access.ts` | HMAC token verification + cookie parsing |
-| `src/traffic.ts` | per-request traffic upsert |
-| `src/purge.ts` | cache-purge endpoint |
-| `src/paths.ts` | host/path mapping + content types |
+| File              | Responsibility                                    |
+| ----------------- | ------------------------------------------------- |
+| `src/index.ts`    | fetch handler, routing, serving, access handshake |
+| `src/resolver.ts` | subdomain → project (Neon + KV)                   |
+| `src/storage.ts`  | R2/S3 object reads (aws4fetch)                    |
+| `src/access.ts`   | HMAC token verification + cookie parsing          |
+| `src/traffic.ts`  | per-request traffic upsert                        |
+| `src/purge.ts`    | cache-purge endpoint                              |
+| `src/paths.ts`    | host/path mapping + content types                 |
 
 ## Develop
 
