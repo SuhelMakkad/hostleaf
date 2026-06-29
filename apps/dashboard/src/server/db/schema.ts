@@ -166,3 +166,40 @@ export const projectTraffic = pgTable(
 );
 
 export type ProjectTraffic = typeof projectTraffic.$inferSelect;
+
+/**
+ * Billing state for a user, mirrored from Stripe. One row per paying (or
+ * formerly-paying) user, keyed by their lowercased WorkOS email — the same
+ * identity `projects.owner` keys off, since there is no local users table.
+ *
+ * The row is created lazily on the user's first checkout (via
+ * `getOrCreateStripeCustomer`) and kept in sync by the Stripe webhook. Users
+ * with no row resolve to the Free plan. `planSlug` is the effective tier the
+ * gate enforces; it is only set to a paid slug while `subscriptionStatus` is
+ * active/trialing — a cancellation reverts it to `free`.
+ */
+export const subscriptions = pgTable('subscriptions', {
+  // Lowercased WorkOS email — the billing identity (matches projects.owner).
+  email: text('email').primaryKey(),
+  // The WorkOS user id at the time of checkout, kept for reference/back-fill.
+  workosUserId: text('workos_user_id'),
+  // Stripe Customer id (cus_…), created lazily on first checkout. Unique so a
+  // webhook can resolve the row from a customer id alone.
+  stripeCustomerId: text('stripe_customer_id').unique(),
+  // Effective tier the gate enforces. Defaults to 'free' (also the value a
+  // cancelled/expired subscription reverts to). One of plan-limits' PLAN_SLUGS.
+  planSlug: text('plan_slug').notNull().default('free'),
+  // Raw Stripe subscription status ('active' | 'trialing' | 'past_due' | …),
+  // null when the user has never subscribed.
+  subscriptionStatus: text('subscription_status'),
+  // Current Stripe subscription (sub_…) and the active price (price_…) on it.
+  stripeSubscriptionId: text('stripe_subscription_id').unique(),
+  stripePriceId: text('stripe_price_id'),
+  // End of the paid period — when access lapses if not renewed.
+  currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;

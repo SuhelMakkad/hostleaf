@@ -83,11 +83,15 @@ export const projectRouter = createTRPCRouter({
     )
     .mutation(({ ctx, input }) =>
       // The owner is the signed-in employee — never trusted from the client.
+      // Free plans can't pick a subdomain: silently drop any provided value so
+      // they get the auto-generated id (the gate in the feature layer is the
+      // authoritative backstop for tampered requests).
       createProject({
         name: input.name,
-        subdomain: input.subdomain,
+        subdomain: ctx.limits.canChooseSubdomain ? input.subdomain : undefined,
         owner: ctx.user.email,
         emoji: input.emoji,
+        limits: ctx.limits,
       })
     ),
 
@@ -96,7 +100,12 @@ export const projectRouter = createTRPCRouter({
   updateSubdomain: userProcedure
     .input(z.object({ id: z.string().min(1), subdomain: subdomainSchema }))
     .mutation(({ ctx, input }) =>
-      updateSubdomain({ id: input.id, subdomain: input.subdomain, actor: actorOf(ctx) })
+      updateSubdomain({
+        id: input.id,
+        subdomain: input.subdomain,
+        actor: actorOf(ctx),
+        limits: ctx.limits,
+      })
     ),
 
   // Set or clear the project's emoji. `null` clears it back to the default icon.
@@ -121,6 +130,7 @@ export const projectRouter = createTRPCRouter({
         id: input.id,
         visibility: input.visibility,
         actor: actorOf(ctx),
+        limits: ctx.limits,
       })
     ),
 
@@ -178,7 +188,12 @@ export const projectRouter = createTRPCRouter({
       })
     )
     .mutation(({ ctx, input }) =>
-      createProjectUploadUrls({ id: input.id, files: input.files, actor: actorOf(ctx) })
+      createProjectUploadUrls({
+        id: input.id,
+        files: input.files,
+        actor: actorOf(ctx),
+        limits: ctx.limits,
+      })
     ),
 
   // Invalidate the edge cache for paths the client just uploaded directly. Best

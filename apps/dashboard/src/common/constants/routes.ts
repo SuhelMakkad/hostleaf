@@ -4,6 +4,7 @@ export const routes = {
   login: '/login',
   signup: '/signup',
   profile: '/profile',
+  billing: '/billing',
   labels: '/labels',
   admin: '/admin',
   adminUsers: '/admin/users',

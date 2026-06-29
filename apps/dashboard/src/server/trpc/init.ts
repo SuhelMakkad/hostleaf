@@ -1,6 +1,8 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import superjson from 'superjson';
+import { featureGateCauseOf } from '@/lib/feature-gate';
 import { ADMIN_PERMISSION, getSession } from '@/server/auth';
+import { resolvePlanForEmail } from '@/server/features/billing/plan';
 
 /**
  * Per-request tRPC context. `user`/`userId` and `permissions` are resolved from
@@ -31,9 +33,14 @@ const t = initTRPC.context<Awaited<ReturnType<typeof createTRPCContext>>>().crea
     if (shouldRedact) {
       console.error('[trpc] internal error', error);
     }
+    // Surface a billing gate cause to the client (it lives on the TRPCError
+    // `cause`, which tRPC doesn't serialize by default) so the upgrade dialog
+    // can recognise the error and react. The message is already user-safe.
+    const featureGate = featureGateCauseOf(error.cause);
     return {
       ...shape,
       message: shouldRedact ? SAFE_INTERNAL_ERROR_MESSAGE : shape.message,
+      data: { ...shape.data, featureGate },
     };
   },
 });
@@ -54,7 +61,11 @@ export const userProcedure = baseProcedure.use(async (opts) => {
   if (!ctx.userId || !ctx.user) {
     throw new TRPCError({ code: 'UNAUTHORIZED' });
   }
-  return opts.next({ ctx: { ...ctx, userId: ctx.userId, user: ctx.user } });
+  // Resolve the user's billing tier once per request and expose `plan`/`limits`
+  // so any downstream procedure can enforce caps without re-querying. Defaults
+  // to Free when the user has no subscription (see resolvePlanForEmail).
+  const { plan, limits } = await resolvePlanForEmail(ctx.user.email);
+  return opts.next({ ctx: { ...ctx, userId: ctx.userId, user: ctx.user, plan, limits } });
 });
 
 /**

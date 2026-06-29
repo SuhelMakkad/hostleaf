@@ -4,21 +4,41 @@ import {
   QueryClient,
   type Mutation,
 } from '@tanstack/react-query';
+import { TRPCClientError } from '@trpc/client';
 import { toast } from 'sonner';
 import superjson from 'superjson';
+import { featureGateCauseOf } from '@/lib/feature-gate';
+import { openUpgradeDialog } from '@/stores/upgrade-dialog';
 import { getDisplayErrorMessage } from '@/utils/error-message';
 
 const isSilentMutation = (mutation: Mutation<unknown, unknown, unknown, unknown>): boolean =>
   mutation.meta?.silent === true;
 
+// A billing gate failure carries its cause on the error data (attached by the
+// tRPC errorFormatter). Returns the cause when this is a gate error, else null.
+const gateCauseOf = (error: unknown) =>
+  error instanceof TRPCClientError
+    ? featureGateCauseOf((error.data as { featureGate?: unknown } | null)?.featureGate)
+    : null;
+
 // Mutations toast on failure via sonner unless they opt out with
-// meta: { silent: true }. Per-mutation onError still runs alongside this.
+// meta: { silent: true }. A billing gate error instead opens the global upgrade
+// dialog (no toast) so the user gets a clear path to upgrade. Per-mutation
+// onError still runs alongside this.
 const handleMutationError = (
   error: unknown,
   _vars: unknown,
   _ctx: unknown,
   mutation: Mutation<unknown, unknown, unknown, unknown>
 ): void => {
+  const gate = gateCauseOf(error);
+  if (gate) {
+    openUpgradeDialog({
+      cause: gate,
+      message: getDisplayErrorMessage(error, 'Upgrade to unlock this.'),
+    });
+    return;
+  }
   if (isSilentMutation(mutation)) return;
   toast.error(getDisplayErrorMessage(error, 'Something went wrong. Please try again.'));
 };

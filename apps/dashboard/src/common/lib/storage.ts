@@ -11,6 +11,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { MAX_FILE_SIZE_HARD_CAP } from '@/lib/plan-limits';
 import { env } from '@/utils/env';
 
 // Hosted sites live in an S3-compatible object store — Cloudflare R2 in
@@ -35,8 +36,14 @@ const BUCKET = () => env.STORAGE_BUCKET;
 
 // --- Upload constraints (PRD §6/§8) ------------------------------------------
 
-/** Per-file size cap. Static assets rarely exceed this; keeps abuse bounded. */
-export const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MiB
+/**
+ * Absolute per-file size ceiling — the largest any plan allows (Pro's value),
+ * so it bounds presigned/proxied uploads and the editor's save size. The actual
+ * per-tier limit is enforced on top of this by the billing gate
+ * (assertFileSizeAllowed), which rejects a Free/Standard user's oversized file
+ * before this ceiling is reached.
+ */
+export const MAX_FILE_BYTES = MAX_FILE_SIZE_HARD_CAP;
 /** Cap on the number of files accepted in a single upload (incl. expanded zip). */
 export const MAX_UPLOAD_FILES = 500;
 
@@ -410,6 +417,26 @@ export async function usageByProject(): Promise<ProjectStorage[]> {
   }
 
   return [...byProject.values()].sort((a, b) => b.bytes - a.bytes);
+}
+
+/**
+ * Total bytes stored across a set of projects (a user's own projects), summed
+ * by listing each project's prefix. Used by the billing gate to enforce a
+ * tier's total-storage quota before issuing upload URLs.
+ *
+ * Cost is O(number of projects) LIST calls — fine for the per-user project
+ * counts the tiers cap at. If a user ever owns very many projects, replace this
+ * with a maintained per-owner byte counter (updated on upload/delete).
+ */
+export async function usageForProjects(projectIds: string[]): Promise<number> {
+  if (projectIds.length === 0) return 0;
+  const totals = await Promise.all(
+    projectIds.map(async (id) => {
+      const objects = await listObjects(`${id}/`);
+      return objects.reduce((sum, o) => sum + (typeof o.Size === 'number' ? o.Size : 0), 0);
+    })
+  );
+  return totals.reduce((sum, n) => sum + n, 0);
 }
 
 /**

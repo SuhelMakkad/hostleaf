@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { navigationGroups } from '@/components/layout/navigation-config';
 import { RecentProjects } from '@/components/layout/recent-projects';
+import { SidebarUpgradeCta } from '@/components/layout/sidebar-upgrade-cta';
 import { SidebarUser } from '@/components/layout/sidebar-user';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
@@ -93,6 +94,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter>
+        <SidebarUpgradeCta />
         <SidebarUser />
       </SidebarFooter>
       <SidebarRail />

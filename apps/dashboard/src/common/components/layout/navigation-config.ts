@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { FolderGit2, Gauge, Tags } from 'lucide-react';
+import { CreditCard, FolderGit2, Gauge, Tags } from 'lucide-react';
 import { routes } from '@/constants/routes';
 
 export interface NavItem {
@@ -41,6 +41,13 @@ export const navigationGroups: NavGroup[] = [
         href: routes.labels,
         icon: Tags,
         activePatterns: [routes.labels, '/labels/*'],
+      },
+      {
+        id: 'billing',
+        label: 'Billing',
+        href: routes.billing,
+        icon: CreditCard,
+        activePatterns: [routes.billing, '/billing/*'],
       },
       {
         id: 'admin',

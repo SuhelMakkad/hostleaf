@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server';
-import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import type { PlanLimits } from '@/lib/plan-limits';
 import { purgeSiteContent, purgeSubdomainCache } from '@/lib/site-server';
 import {
   deleteFile,
@@ -10,10 +11,19 @@ import {
   readFile,
   UploadError,
   uploadFiles,
+  usageForProjects,
   type PresignedUpload,
   type PresignInput,
 } from '@/lib/storage';
 import { db } from '@/server/db';
+import {
+  assertCanChooseSubdomain,
+  assertCanRenameSubdomain,
+  assertFileSizeAllowed,
+  assertProjectCount,
+  assertStorageHeadroom,
+  assertVisibilityAllowed,
+} from '@/server/features/billing/gate';
 import {
   labels,
   projectLabels,
@@ -44,6 +54,18 @@ export type Requester = { id: string; email: string };
 // SQL predicate: rows owned by `r`. Mirrors `isProjectOwner` — matches the
 // stored email or, defensively, the user id.
 const ownedBy = (r: Requester) => or(eq(projects.owner, r.email), eq(projects.owner, r.id));
+
+// How many projects `r` owns — backs the per-tier project-count gate.
+const countProjectsOwnedBy = async (r: Requester): Promise<number> => {
+  const [row] = await db.select({ value: count() }).from(projects).where(ownedBy(r));
+  return row?.value ?? 0;
+};
+
+// The ids of every project `r` owns — used to sum their storage for the quota.
+const projectIdsOwnedBy = async (r: Requester): Promise<string[]> => {
+  const rows = await db.select({ id: projects.id }).from(projects).where(ownedBy(r));
+  return rows.map((row) => row.id);
+};
 
 // Postgres unique_violation. Surfaced when two projects race for the same
 // subdomain — the DB constraint is the source of truth, not a pre-check.
@@ -170,7 +192,21 @@ export const createProject = async (input: {
   owner: string;
   // Optional Notion-style page icon; undefined leaves it null (Globe fallback).
   emoji?: string;
+  // The owner's plan limits (from ctx.limits) — gates project count and whether
+  // a custom subdomain may be chosen.
+  limits: PlanLimits;
 }): Promise<Project> => {
+  // The owner is stamped from the session as their email; match the id too so
+  // counts/usage line up with `ownedBy`.
+  const requester: Requester = { id: input.owner, email: input.owner };
+
+  // Gate: project count for the tier (block only new creates; existing are kept).
+  assertProjectCount(await countProjectsOwnedBy(requester), input.limits);
+  // Gate: only paid plans may choose a custom subdomain. Free users fall back to
+  // the auto-generated id (their request shouldn't carry one — the route strips
+  // it — but enforce here too so the feature layer is authoritative).
+  if (input.subdomain) assertCanChooseSubdomain(input.limits);
+
   // `id` is the immutable storage prefix; `subdomain` is the public label.
   // When the user doesn't pick one, they coincide (the prior behavior).
   const id = generateProjectId();
@@ -197,7 +233,11 @@ export const updateSubdomain = async (input: {
   id: string;
   subdomain: string;
   actor: Actor;
+  limits: PlanLimits;
 }): Promise<Project> => {
+  // Gate: renaming a subdomain is a Pro feature — a step above choosing one at
+  // create (Standard can pick once, only Pro can rename later).
+  assertCanRenameSubdomain(input.limits);
   // Access check doubles as the load of the previous label, which we purge from
   // the site-server's resolver cache too — otherwise it keeps serving until TTL.
   const current = await requireProjectAccess(input.id, input.actor);
@@ -278,7 +318,10 @@ export const setProjectVisibility = async (input: {
   id: string;
   visibility: Visibility;
   actor: Actor;
+  limits: PlanLimits;
 }): Promise<Project> => {
+  // Gate: private/shared visibility is paid-only; Free sites stay public.
+  assertVisibilityAllowed(input.visibility, input.limits);
   await requireProjectAccess(input.id, input.actor);
   const [row] = await db
     .update(projects)
@@ -470,8 +513,22 @@ export const createProjectUploadUrls = async (input: {
   id: string;
   files: PresignInput[];
   actor: Actor;
+  limits: PlanLimits;
 }): Promise<PresignedUpload[]> => {
   await requireProjectAccess(input.id, input.actor);
+
+  // Gate: per-file size for the tier (presignUploads still enforces the global
+  // hard cap; this rejects a Free/Standard user's oversized file first).
+  for (const f of input.files) assertFileSizeAllowed(f.size, input.limits);
+
+  // Gate: total storage quota. Sum the owner's existing usage plus this batch's
+  // declared sizes and reject if it would exceed the tier's allowance. Computed
+  // on demand by listing the owner's project prefixes (see usageForProjects).
+  const added = input.files.reduce((sum, f) => sum + (f.size > 0 ? f.size : 0), 0);
+  const ownedIds = await projectIdsOwnedBy(input.actor);
+  const used = await usageForProjects(ownedIds);
+  assertStorageHeadroom(used, added, input.limits);
+
   try {
     return await presignUploads(input.id, input.files);
   } catch (err) {

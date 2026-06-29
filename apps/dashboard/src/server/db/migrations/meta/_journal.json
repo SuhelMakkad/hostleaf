@@ -71,6 +71,13 @@
       "when": 1782753262442,
       "tag": "0009_drop_better_auth_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1782757918273,
+      "tag": "0010_damp_shadowcat",
+      "breakpoints": true
     }
   ]
 }

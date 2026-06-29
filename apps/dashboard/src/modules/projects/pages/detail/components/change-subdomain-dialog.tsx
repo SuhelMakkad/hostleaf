@@ -14,7 +14,9 @@ import {
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
+import { usePlan } from '@/hooks/use-plan';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
+import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
 import { useSubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';
 import { normalizeSubdomain } from '@/utils/subdomain';
 
@@ -29,6 +31,8 @@ export function ChangeSubdomainDialog({
 }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const { limits } = usePlan();
+  const canRenameSubdomain = limits.canRenameSubdomain;
   const [value, setValue] = useState(project.subdomain);
   const status = useSubdomainStatus(value, { currentSubdomain: project.subdomain });
 
@@ -54,7 +58,11 @@ export function ChangeSubdomainDialog({
   const normalized = normalizeSubdomain(value);
   const unchanged = normalized === normalizeSubdomain(project.subdomain);
   const canSubmit =
-    !unchanged && !update.isPending && status.state === 'available' && normalized !== '';
+    canRenameSubdomain &&
+    !unchanged &&
+    !update.isPending &&
+    status.state === 'available' &&
+    normalized !== '';
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,14 +83,20 @@ export function ChangeSubdomainDialog({
           </DialogHeader>
 
           <div className="my-6">
-            <SubdomainField value={value} onChange={setValue} status={status} />
+            {canRenameSubdomain ? (
+              <SubdomainField value={value} onChange={setValue} status={status} />
+            ) : (
+              <SubdomainUpgradeNotice context="rename" onNavigate={() => onOpenChange(false)} />
+            )}
           </div>
 
           <DialogFooter>
             <DialogClose render={<Button variant="ghost" type="button" />}>Cancel</DialogClose>
-            <Button type="submit" disabled={!canSubmit}>
-              {update.isPending ? 'Saving…' : 'Save subdomain'}
-            </Button>
+            {canRenameSubdomain && (
+              <Button type="submit" disabled={!canSubmit}>
+                {update.isPending ? 'Saving…' : 'Save subdomain'}
+              </Button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

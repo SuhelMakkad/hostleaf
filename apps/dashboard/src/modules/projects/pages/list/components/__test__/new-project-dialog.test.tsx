@@ -17,6 +17,13 @@ vi.mock('@/modules/projects/hooks/use-subdomain-status', () => ({
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+// These tests cover the paid path where the user can choose a subdomain; stub
+// the plan hook to grant it so the SubdomainField renders. (The Free path
+// renders the upgrade notice instead, exercised separately.)
+vi.mock('@/hooks/use-plan', () => ({
+  usePlan: () => ({ plan: 'standard', limits: { canChooseSubdomain: true }, isPending: false }),
+}));
+
 vi.mock('@/components/providers/trpc', () => ({
   useTRPC: () => ({
     project: {

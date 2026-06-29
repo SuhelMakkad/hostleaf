@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Badge } from '@workspace/ui/components/badge';
 import { Button } from '@workspace/ui/components/button';
 import { Field, FieldLabel } from '@workspace/ui/components/field';
 import { Input } from '@workspace/ui/components/input';
@@ -11,30 +12,45 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@workspace/ui/components/select';
-import { Globe, Lock, Trash2, Users } from 'lucide-react';
+import { Globe, Lock, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import Link from 'next/link';
+import { routes } from '@/constants/routes';
 import { useTRPC } from '@/components/providers/trpc';
+import { usePlan } from '@/hooks/use-plan';
+import { type PlanLimits, PLAN_LABELS, minimumPlanFor } from '@/lib/plan-limits';
 import type { Visibility } from '@/server/db/schema';
 
-const OPTIONS: { value: Visibility; label: string; icon: typeof Globe; hint: string }[] = [
+const OPTIONS: {
+  value: Visibility;
+  label: string;
+  icon: typeof Globe;
+  hint: string;
+  // Whether the plan permits this option. Public is always allowed; private and
+  // shared are gated (see plan-limits.ts) — kept in sync with the server gate.
+  allowed: (limits: PlanLimits) => boolean;
+}[] = [
   {
     value: 'public',
     label: 'Public',
     icon: Globe,
     hint: 'Anyone who can reach the link can view.',
+    allowed: () => true,
   },
   {
     value: 'private',
     label: 'Private',
     icon: Lock,
     hint: 'Any signed-in user can view.',
+    allowed: (l) => l.allowPrivateVisibility,
   },
   {
     value: 'shared',
     label: 'Shared',
     icon: Users,
     hint: 'Only you and the people you add below can view.',
+    allowed: (l) => l.allowSharedVisibility,
   },
 ];
 
@@ -45,6 +61,7 @@ export function VisibilitySettings({
 }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const { limits } = usePlan();
 
   const setVisibility = useMutation(
     trpc.project.setVisibility.mutationOptions({
@@ -58,6 +75,9 @@ export function VisibilitySettings({
   );
 
   const active = OPTIONS.find((o) => o.value === project.visibility) ?? OPTIONS[0];
+  // Options the current plan can't use — surfaced up front so the user sees the
+  // requirement before trying (rather than hitting a gate error on select).
+  const gated = OPTIONS.filter((o) => !o.allowed(limits));
 
   return (
     <div className="space-y-4">
@@ -78,18 +98,42 @@ export function VisibilitySettings({
             <SelectValue className="capitalize" />
           </SelectTrigger>
           <SelectContent>
-            {OPTIONS.map(({ value, label, icon: Icon }) => (
-              <SelectItem key={value} value={value}>
-                <span className="flex items-center gap-2">
-                  <Icon className="size-3.5" />
-                  {label}
-                </span>
-              </SelectItem>
-            ))}
+            {OPTIONS.map(({ value, label, icon: Icon, allowed }) => {
+              const isAllowed = allowed(limits);
+              return (
+                <SelectItem key={value} value={value} disabled={!isAllowed}>
+                  <span className="flex w-full items-center gap-2">
+                    <Icon className="size-3.5" />
+                    {label}
+                    {!isAllowed && (
+                      <Badge variant="secondary" className="ml-auto text-[10px]">
+                        {PLAN_LABELS[minimumPlanFor(allowed)]}
+                      </Badge>
+                    )}
+                  </span>
+                </SelectItem>
+              );
+            })}
           </SelectContent>
         </Select>
         <p className="text-xs text-muted-foreground">{active.hint}</p>
       </div>
+
+      {gated.length > 0 && (
+        <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+          <Sparkles className="size-3.5 text-accent" />
+          {gated
+            .map((o) => `${o.label} needs ${PLAN_LABELS[minimumPlanFor(o.allowed)]}`)
+            .join(' · ')}
+          .
+          <Link
+            href={routes.billing}
+            className="font-medium underline-offset-2 hover:underline"
+          >
+            View plans
+          </Link>
+        </p>
+      )}
 
       {project.visibility === 'shared' && <ShareList projectId={project.id} />}
     </div>

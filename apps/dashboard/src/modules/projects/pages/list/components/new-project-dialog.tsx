@@ -20,8 +20,10 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { usePlan } from '@/hooks/use-plan';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
+import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
 import { useSubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';
 import { slugifySubdomain, SUBDOMAIN_MIN_LENGTH } from '@/utils/subdomain';
 
@@ -29,6 +31,10 @@ export function NewProjectDialog({ className }: { className?: string }) {
   const trpc = useTRPC();
   const router = useRouter();
   const queryClient = useQueryClient();
+  // Free plans can't choose a subdomain — they get the auto-generated URL and
+  // see an upgrade nudge instead of the field (the server enforces this too).
+  const { limits } = usePlan();
+  const canChooseSubdomain = limits.canChooseSubdomain;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [emoji, setEmoji] = useState<string | null>(null);
@@ -79,8 +85,10 @@ export function NewProjectDialog({ className }: { className?: string }) {
   );
 
   // Empty subdomain is allowed (server generates a random URL); a non-empty one
-  // must be valid and free before we let the form submit.
+  // must be valid and free before we let the form submit. Free plans never send
+  // a subdomain, so the field can't block them.
   const subdomainBlocks =
+    canChooseSubdomain &&
     subdomain.trim() !== '' &&
     (subdomainStatus.state === 'invalid' ||
       subdomainStatus.state === 'taken' ||
@@ -91,7 +99,7 @@ export function NewProjectDialog({ className }: { className?: string }) {
     if (!name.trim() || subdomainBlocks) return;
     create.mutate({
       name: name.trim(),
-      subdomain: subdomain.trim() || undefined,
+      subdomain: canChooseSubdomain ? subdomain.trim() || undefined : undefined,
       emoji: emoji ?? undefined,
     });
   };
@@ -142,19 +150,26 @@ export function NewProjectDialog({ className }: { className?: string }) {
                 />
               </div>
             </Field>
-            <SubdomainField
-              id="project-subdomain"
-              value={subdomain}
-              onChange={setManualSubdomain}
-              status={subdomainStatus}
-              allowEmpty
-              allowGenerate
-              editable={manual}
-              onRequestEdit={() => {
-                setManualSubdomain(autoSubdomain);
-                setManual(true);
-              }}
-            />
+            {canChooseSubdomain ? (
+              <SubdomainField
+                id="project-subdomain"
+                value={subdomain}
+                onChange={setManualSubdomain}
+                status={subdomainStatus}
+                allowEmpty
+                allowGenerate
+                editable={manual}
+                onRequestEdit={() => {
+                  setManualSubdomain(autoSubdomain);
+                  setManual(true);
+                }}
+              />
+            ) : (
+              <SubdomainUpgradeNotice
+                onNavigate={() => setOpen(false)}
+                context="create"
+              />
+            )}
           </div>
 
           <DialogFooter>

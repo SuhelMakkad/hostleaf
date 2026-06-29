@@ -59,6 +59,20 @@ export const env = createEnv({
     // without metadata, so the first admin can sign in and manage the rest.
     // Ongoing role/suspension is stored in WorkOS user metadata, not here.
     ADMIN_EMAILS: z.string().optional(),
+    // --- Stripe (billing) -----------------------------------------------------
+    // Tier subscriptions (Free/Standard/Pro). All optional so environments
+    // without billing configured still boot — the billing router/webhook throw a
+    // clear error if invoked while unset, and plan resolution falls back to Free.
+    // Secret API key, starts with `sk_`. Injected at runtime (Vault/Railway).
+    STRIPE_SECRET_KEY: z.string().startsWith('sk_').optional(),
+    // Webhook signing secret from `stripe listen` / the dashboard, starts `whsec_`.
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
+    // Price ids (price_…) for each paid tier × cadence. Drive the static billing
+    // catalog (price → plan) used by checkout and webhook sync.
+    STRIPE_PRICE_STANDARD_MONTHLY: z.string().startsWith('price_').optional(),
+    STRIPE_PRICE_STANDARD_ANNUAL: z.string().startsWith('price_').optional(),
+    STRIPE_PRICE_PRO_MONTHLY: z.string().startsWith('price_').optional(),
+    STRIPE_PRICE_PRO_ANNUAL: z.string().startsWith('price_').optional(),
   },
   client: {
     // Which deployment this build targets. Inlined into the client bundle at
