@@ -24,6 +24,11 @@ main = "src/index.ts"
 compatibility_date = "2025-09-23"
 compatibility_flags = ["nodejs_compat"]
 
+# Workers Logs — ship console output (the only error signal today) to the
+# Cloudflare dashboard. Inheritable, so it applies to every environment.
+[observability]
+enabled = true
+
 # ── Local dev (top level) — `wrangler dev` ──────────────────────────────────
 # Deliberately NO route. `wrangler dev` rewrites every request's host to the
 # route pattern, so with a route active a request to `testt.localhost` arrives

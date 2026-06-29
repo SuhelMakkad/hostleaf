@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import type { Env } from './env';
+import type { Env } from '../env';
 
 // Per-project request/byte accounting for the admin usage dashboard. The Go
 // server buffered counts in memory and flushed every 30s; a Worker isolate is

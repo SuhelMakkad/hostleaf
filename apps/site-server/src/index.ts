@@ -4,18 +4,18 @@
 // accounting, and cache purge — plus an edge content cache (caches.default).
 //
 //   https://<subdomain>.previews.hostleaf.cloud/<path>  ->  <bucket>/<id>/<path>
+import type { Env } from './env';
+import { resolveSubdomain } from './lib/resolver';
+import { getObject } from './lib/storage';
+import { recordTraffic } from './lib/traffic';
+import { handlePurge } from './routes/purge';
 import {
   ACCESS_COOKIE_MAX_AGE,
   ACCESS_COOKIE_NAME,
   accessCookie,
   verifyAccessToken,
-} from './access';
-import type { Env } from './env';
-import { contentTypeFor, objectPath, safeNextPath, subdomainLabel } from './paths';
-import { handlePurge } from './purge';
-import { resolveSubdomain } from './resolver';
-import { getObject } from './storage';
-import { recordTraffic } from './traffic';
+} from './utils/access';
+import { contentTypeFor, objectPath, safeNextPath, subdomainLabel } from './utils/paths';
 
 const VISIBILITY_PUBLIC = 'public';
 
@@ -86,14 +86,23 @@ async function serveSite(
   if (!objKey) return text('bad request', 400);
 
   const ifNoneMatch = request.headers.get('if-none-match') ?? undefined;
+  const range = request.headers.get('range') ?? undefined;
+  const ifRange = request.headers.get('if-range') ?? undefined;
   let response: Response;
   try {
-    const served = await serveObject(env, request, objKey, isPrivate, ifNoneMatch);
+    const served = await serveObject(env, request, objKey, isPrivate, {
+      ifNoneMatch,
+      range,
+      ifRange,
+    });
     if (served) {
       response = served;
     } else {
-      // Optional per-project 404 page, else a plain 404.
-      const fallback = await serveObject(env, request, `${id}/404.html`, isPrivate, undefined, 404);
+      // Optional per-project 404 page, else a plain 404. The 404 page is served
+      // whole (no range), so the override status always wins.
+      const fallback = await serveObject(env, request, `${id}/404.html`, isPrivate, {
+        overrideStatus: 404,
+      });
       response =
         fallback ??
         new Response('404 not found', {
@@ -106,28 +115,45 @@ async function serveSite(
     return text('internal error', 500);
   }
 
-  if (useCache && response.status === 200) {
+  // Only cache whole 200s. A 206 can't be cached (and cache.put rejects it), but
+  // the Cache API will still slice byte ranges out of a cached full response on a
+  // later hit, so range requests aren't excluded from cache.match above.
+  if (useCache && response.status === 200 && !request.headers.has('range')) {
     ctx.waitUntil(cache.put(request, response.clone()));
   }
   recordTraffic(env, ctx, id, contentLength(response));
   return response;
 }
 
+interface ServeOptions {
+  /** Forwarded to the store for 304 / 206 conditional handling. */
+  ifNoneMatch?: string;
+  range?: string;
+  ifRange?: string;
+  /** Lets the 404-fallback serve a 404.html body with a 404 status. */
+  overrideStatus?: number;
+}
+
 /**
  * Stream an object from the store as an HTTP response, or null when it is
- * absent. `overrideStatus` lets the 404-fallback serve a 404.html body with a
- * 404 status.
+ * absent. Passes a satisfied byte range (206) or an unsatisfiable one (416)
+ * through from the store; `overrideStatus` lets the 404-fallback serve a 404.html
+ * body with a 404 status.
  */
 async function serveObject(
   env: Env,
   request: Request,
   key: string,
   isPrivate: boolean,
-  ifNoneMatch: string | undefined,
-  overrideStatus?: number
+  opts: ServeOptions
 ): Promise<Response | null> {
   const method = request.method === 'HEAD' ? 'HEAD' : 'GET';
-  const store = await getObject(env, key, { method, ifNoneMatch });
+  const store = await getObject(env, key, {
+    method,
+    ifNoneMatch: opts.ifNoneMatch,
+    range: opts.range,
+    ifRange: opts.ifRange,
+  });
   if (!store) return null;
 
   const headers = buildHeaders(key, store, isPrivate);
@@ -135,10 +161,14 @@ async function serveObject(
   if (store.status === 304) {
     return new Response(null, { status: 304, headers });
   }
-  const status = overrideStatus ?? 200;
-  // HEAD: headers only, no body. Otherwise stream the store body through.
-  const body = method === 'HEAD' ? null : store.body;
-  return new Response(body, { status, headers });
+  // Honor a partial (206) or unsatisfiable-range (416) status from the store;
+  // otherwise 200, or the 404-fallback override.
+  const status =
+    store.status === 206 || store.status === 416 ? store.status : (opts.overrideStatus ?? 200);
+  // No body for HEAD or 416 (the store's 416 body is an S3 error document).
+  const omitBody = method === 'HEAD' || store.status === 416;
+  if (omitBody) await store.body?.cancel();
+  return new Response(omitBody ? null : store.body, { status, headers });
 }
 
 function buildHeaders(key: string, store: Response, isPrivate: boolean): Headers {
@@ -154,6 +184,12 @@ function buildHeaders(key: string, store: Response, isPrivate: boolean): Headers
   if (len && len !== '0') h.set('Content-Length', len);
   const etag = store.headers.get('etag');
   if (etag) h.set('ETag', etag);
+
+  // Byte-range support: advertise it, and pass the partial-range descriptor
+  // through on a 206 (or the unsatisfiable descriptor on a 416).
+  h.set('Accept-Ranges', 'bytes');
+  const contentRange = store.headers.get('content-range');
+  if (contentRange) h.set('Content-Range', contentRange);
 
   if (isPrivate) {
     // Never let a shared cache/CDN retain access-gated content.
@@ -217,10 +253,20 @@ function redirectToAccess(env: Env, url: URL, request: Request): Response {
   return new Response(null, { status: 302, headers: { Location: dest } });
 }
 
-/** External scheme, honoring an upstream X-Forwarded-Proto. */
-function requestScheme(request: Request, url: URL): string {
-  const proto = request.headers.get('x-forwarded-proto');
-  if (proto) return proto;
+/**
+ * External scheme. On a Cloudflare route the edge terminates TLS, so
+ * `url.protocol` already reflects the true client scheme — trust it. The
+ * client-supplied `X-Forwarded-Proto` is honored ONLY for local-dev hosts (where
+ * a dev proxy may set it); in production it is attacker-controlled and must not be
+ * able to downgrade the scheme or drop the access cookie's `Secure` flag.
+ */
+export function requestScheme(request: Request, url: URL): string {
+  const host = url.hostname;
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost');
+  if (isLocal) {
+    const proto = request.headers.get('x-forwarded-proto');
+    if (proto) return proto;
+  }
   return url.protocol === 'https:' ? 'https' : 'http';
 }
 

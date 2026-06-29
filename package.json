@@ -19,8 +19,9 @@
     "test:dashboard": "pnpm --filter dashboard test:unit",
     "test:site-server": "pnpm --filter site-server test:unit",
     "typecheck": "pnpm --filter dashboard typecheck && pnpm --filter site-server typecheck",
-    "lint": "pnpm lint:dashboard",
+    "lint": "pnpm lint:dashboard && pnpm lint:site-server",
     "lint:dashboard": "pnpm --filter dashboard lint",
+    "lint:site-server": "pnpm --filter site-server lint",
     "format:check": "prettier --check .",
     "format:fix": "prettier --write ."
   },

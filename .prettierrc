@@ -32,6 +32,14 @@
         "importOrder": ["^react$", "<THIRD_PARTY_MODULES>", "^@workspace/ui/(.*)$", "^[./]"],
         "importOrderParserPlugins": ["typescript", "jsx", "decorators-legacy"]
       }
+    },
+    {
+      "files": "apps/site-server/**/*.ts",
+      "options": {
+        "plugins": ["@ianvs/prettier-plugin-sort-imports"],
+        "importOrder": ["<THIRD_PARTY_MODULES>", "^[./]"],
+        "importOrderParserPlugins": ["typescript"]
+      }
     }
   ]
 }

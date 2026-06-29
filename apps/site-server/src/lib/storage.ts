@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch';
-import type { Env } from './env';
+import type { Env } from '../env';
 
 // Reads hosted objects from the S3-compatible store (R2 in prod, MinIO locally)
 // over the S3 API, signed with aws4fetch. Using the S3 API rather than an R2
@@ -27,16 +27,23 @@ export interface GetOptions {
   method: 'GET' | 'HEAD';
   /** Forwarded so the store can answer a conditional request with 304. */
   ifNoneMatch?: string;
+  /** Forwarded so the store can answer a byte-range request with 206/416. */
+  range?: string;
+  /** Forwarded alongside `range` so the store can validate the range condition. */
+  ifRange?: string;
 }
 
 /**
  * Fetch an object from the store. Returns the raw store Response (200 with body,
- * 304 when If-None-Match matches, etc.), or null when the object does not exist
+ * 206 for a satisfied byte range, 304 when If-None-Match matches, 416 for an
+ * unsatisfiable range, etc.), or null when the object does not exist
  * (404 / NoSuchKey). Throws on any other store error.
  */
 export async function getObject(env: Env, key: string, opts: GetOptions): Promise<Response | null> {
   const headers = new Headers();
   if (opts.ifNoneMatch) headers.set('if-none-match', opts.ifNoneMatch);
+  if (opts.range) headers.set('range', opts.range);
+  if (opts.ifRange) headers.set('if-range', opts.ifRange);
 
   const res = await aws(env).fetch(objectUrl(env, key), { method: opts.method, headers });
 

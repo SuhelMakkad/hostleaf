@@ -1,4 +1,4 @@
-import type { Env } from './env';
+import type { Env } from '../env';
 
 // Cache invalidation for the dashboard backend. Extends the Go server's endpoint
 // (which only dropped resolver-cache entries) to also evict edge-cached content:

@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { verifyAccessToken } from './access';
+import { verifyAccessToken } from '../access';
 
 // Mint a token EXACTLY the way the dashboard does
 // (apps/dashboard/src/server/auth/site-access.ts) so this test locks the wire

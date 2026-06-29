@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { objectPath, safeNextPath, subdomainLabel } from './paths';
+import { objectPath, safeNextPath, subdomainLabel } from '../paths';
 
 describe('subdomainLabel', () => {
   it('extracts the first label when constrained to a domain', () => {

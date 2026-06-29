@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --env production",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run"
@@ -16,7 +17,10 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20260629.1",
+    "@eslint/js": "^9",
+    "eslint": "^9",
     "typescript": "^5",
+    "typescript-eslint": "^8",
     "vitest": "^4.1.9",
     "wrangler": "^4.105.0"
   }

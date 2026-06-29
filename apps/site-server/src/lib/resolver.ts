@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import type { Env } from './env';
+import type { Env } from '../env';
 
 // Maps a public subdomain label to a project's immutable id and visibility,
 // replacing the Go resolver's in-memory cache with Workers KV (isolates are
