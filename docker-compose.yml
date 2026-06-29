@@ -1,14 +1,14 @@
-# Backing infra for local dev: Postgres + a GCS emulator. The apps themselves
-# (Next.js dashboard, Go site-server) run on the HOST for fast iteration.
+# Backing infra for local dev: Postgres + a MinIO (S3-compatible) object store.
+# The apps themselves run on the HOST for fast iteration:
 #
-#   docker compose up -d --wait   # postgres + GCS emulator
+#   docker compose up -d --wait   # postgres + minio (+ bucket)
 #   pnpm db:migrate               # apply the Drizzle schema
-#   pnpm seed:gcs                 # drop a sample site -> test.localhost:8080
-#   pnpm site-server:dev          # Go server (host) on :8080
+#   pnpm seed:r2                  # drop a sample site -> test.localhost:8787
+#   pnpm site-server:dev          # site-server Worker (wrangler) on :8787
 #   pnpm dev                      # Next.js dashboard (host) on :3000
 #
-# Nothing here needs real GCP credentials — the GCS emulator stands in for
-# gs://previews. See README.md for the full walkthrough.
+# MinIO stands in for Cloudflare R2 (gs:// → s3://). Nothing here needs real
+# cloud credentials. See README.md for the full walkthrough.
 services:
   # Metadata store for the dashboard (projects, owners, …).
   postgres:
@@ -28,41 +28,38 @@ services:
       timeout: 5s
       retries: 5
 
-  # Stand-in for GCS (gs://previews). Backed by ./.data/gcs on disk so
-  # uploaded sites survive restarts. The bucket is created on boot from the
-  # mounted folder.
-  #
-  # Both apps run on the HOST during development and reach the emulator at
-  # http://localhost:4443:
-  #   - dashboard (Node): GCS_API_ENDPOINT=http://localhost:4443
-  #   - site-server (Go): STORAGE_EMULATOR_HOST=localhost:4443  (pnpm site-server:dev)
-  # -external-url/-public-host must match the host clients use (localhost:4443)
-  # so the Go client's object reads (XML-style GET /<bucket>/<obj>) resolve.
-  gcs:
-    image: fsouza/fake-gcs-server:latest
-    container_name: previews-gcs
-    # The image entrypoint is the binary; wrap it in sh so we can ensure the
-    # bucket directory exists before the server starts.
-    entrypoint: ["sh", "-c"]
-    command:
-      - >
-        mkdir -p /data/${GCS_BUCKET:-previews} &&
-        exec /bin/fake-gcs-server
-        -scheme http
-        -port 4443
-        -backend filesystem
-        -data /data
-        -external-url http://localhost:4443
-        -public-host localhost:4443
+  # Stand-in for Cloudflare R2 (s3://previews). S3 API on :9000, web console on
+  # :9001. Backed by ./.data/minio on disk so uploaded sites survive restarts.
+  # Both apps run on the HOST and reach it at http://localhost:9000 with the
+  # path-style addressing R2/MinIO require (STORAGE_FORCE_PATH_STYLE=true).
+  minio:
+    image: minio/minio:latest
+    container_name: previews-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: previews
+      MINIO_ROOT_PASSWORD: previews-secret
     ports:
-      - "4443:4443"
+      - "9000:9000"
+      - "9001:9001"
     volumes:
-      - ./.data/gcs:/data
-    healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:4443/_internal/healthcheck"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - ./.data/minio:/data
+
+  # One-shot: wait for MinIO, then create the `previews` bucket. `up --wait`
+  # blocks until this exits 0, so the bucket is guaranteed before the apps run.
+  minio-init:
+    image: minio/mc:latest
+    container_name: previews-minio-init
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 previews previews-secret; do
+        echo 'waiting for minio…'; sleep 1;
+      done;
+      mc mb --ignore-existing local/previews;
+      echo 'bucket previews ready';
+      "
 
 volumes:
   previews-pgdata:
