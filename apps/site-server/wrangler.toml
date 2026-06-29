@@ -3,7 +3,13 @@
 # site-server: same behavior (subdomain resolution, per-site access tokens,
 # traffic accounting, cache purge) re-implemented on the Workers runtime.
 #
-# Secrets (set with `wrangler secret put <NAME>`, NOT committed here):
+# Two configs in one file:
+#   • top level  → LOCAL DEV, used by `wrangler dev` (pnpm site-server:dev)
+#   • [env.production] → PRODUCTION, used by `wrangler deploy --env production`
+#                        (pnpm site-server:deploy). Do NOT run a bare
+#                        `wrangler deploy`; the default env is the dev config.
+#
+# Secrets (prod: `wrangler secret put <NAME> --env production`; local: `.dev.vars`):
 #   DATABASE_URL              Neon connection string (HTTP serverless driver)
 #   STORAGE_ENDPOINT          R2 S3 endpoint: https://<account>.r2.cloudflarestorage.com
 #   STORAGE_BUCKET            R2 bucket name (e.g. previews)
@@ -13,27 +19,47 @@
 #   PREVIEWS_PURGE_TOKEN      bearer guarding /internal/cache/purge; MUST equal the
 #                             dashboard's SITE_SERVER_PURGE_TOKEN
 #   PREVIEWS_DASHBOARD_URL    dashboard origin for the /access redirect
-#
-# For local dev these go in `.dev.vars` (see .dev.vars.example).
 name = "previews-site-server"
 main = "src/index.ts"
 compatibility_date = "2025-09-23"
 compatibility_flags = ["nodejs_compat"]
 
-# Non-secret config. Override per environment as needed.
+# ── Local dev (top level) — `wrangler dev` ──────────────────────────────────
+# Deliberately NO route. `wrangler dev` rewrites every request's host to the
+# route pattern, so with a route active a request to `testt.localhost` arrives
+# as `previews.hostleaf.cloud` and the subdomain is always "previews". With no
+# route the real Host is preserved (`<label>.localhost:8787`). PREVIEWS_DOMAIN is
+# empty so any `<label>.localhost` is accepted. Secrets/storage come from
+# `.dev.vars` (the DB is a Neon dev branch — the serverless driver can't talk to
+# a plain local Postgres).
 [vars]
+PREVIEWS_DOMAIN = ""
+STORAGE_REGION = "auto"
+
+# Subdomain → project resolver cache (see src/resolver.ts). The id is ignored in
+# local dev (a simulated namespace is used); set a real one for production below.
+[[kv_namespaces]]
+binding = "RESOLVER_CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# ── Production — `wrangler deploy --env production` ──────────────────────────
+# `vars`, `kv_namespaces` and `routes` are NOT inherited from the top level, so
+# each is redeclared here. The explicit `name` keeps the deployed Worker named
+# `previews-site-server` (otherwise wrangler appends `-production`).
+[env.production]
+name = "previews-site-server"
+
+[env.production.vars]
 PREVIEWS_DOMAIN = "previews.hostleaf.cloud"
 STORAGE_REGION = "auto"
 
-# Subdomain → project resolver cache (see src/resolver.ts). Create with
-# `wrangler kv namespace create RESOLVER_CACHE` and paste the id below.
-[[kv_namespaces]]
+[[env.production.kv_namespaces]]
 binding = "RESOLVER_CACHE"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # The wildcard route is attached to the production zone. Every hosted site
 # (`<id>.previews.hostleaf.cloud`) flows through this Worker; the apex
 # `previews.hostleaf.cloud` (the dashboard) is NOT matched by `*.previews`.
-[[routes]]
+[[env.production.routes]]
 pattern = "*.previews.hostleaf.cloud/*"
 zone_name = "hostleaf.cloud"

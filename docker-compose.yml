@@ -1,33 +1,20 @@
-# Backing infra for local dev: Postgres + a MinIO (S3-compatible) object store.
+# Backing infra for local dev: a MinIO (S3-compatible) object store. The
+# metadata DB is NOT here — both the dashboard and the site-server Worker point
+# at a Neon (dev) branch, because the Worker's @neondatabase/serverless driver
+# can't speak to a plain local Postgres. Set DATABASE_URL in the dashboard's
+# env/.env.local and the Worker's .dev.vars to the same Neon branch.
+#
 # The apps themselves run on the HOST for fast iteration:
 #
-#   docker compose up -d --wait   # postgres + minio (+ bucket)
-#   pnpm db:migrate               # apply the Drizzle schema
+#   docker compose up -d --wait   # minio (+ bucket)
+#   pnpm db:migrate               # apply the Drizzle schema to Neon
 #   pnpm seed:r2                  # drop a sample site -> test.localhost:8787
 #   pnpm site-server:dev          # site-server Worker (wrangler) on :8787
 #   pnpm dev                      # Next.js dashboard (host) on :3000
 #
-# MinIO stands in for Cloudflare R2 (gs:// → s3://). Nothing here needs real
-# cloud credentials. See README.md for the full walkthrough.
+# MinIO stands in for Cloudflare R2 (gs:// → s3://). See README.md for the full
+# walkthrough.
 services:
-  # Metadata store for the dashboard (projects, owners, …).
-  postgres:
-    image: postgres:16-alpine
-    container_name: previews-postgres
-    environment:
-      POSTGRES_USER: previews
-      POSTGRES_PASSWORD: previews
-      POSTGRES_DB: previews
-    ports:
-      - '5492:5432'
-    volumes:
-      - previews-pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U previews']
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
   # Stand-in for Cloudflare R2 (s3://previews). S3 API on :9000, web console on
   # :9001. Backed by ./.data/minio on disk so uploaded sites survive restarts.
   # Both apps run on the HOST and reach it at http://localhost:9000 with the
@@ -60,6 +47,3 @@ services:
       mc mb --ignore-existing local/previews;
       echo 'bucket previews ready';
       "
-
-volumes:
-  previews-pgdata:
