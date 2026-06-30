@@ -41,17 +41,15 @@ export function ProjectsListPage() {
         </p>
       </header>
 
-      {hasResults && (
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <SearchQueryBar placeholder="Search by name, owner, or id…" className="max-w-xs" />
+      <div className="mt-6 flex flex-wrap items-center gap-2">
+        <SearchQueryBar placeholder="Search by name, owner, or id…" className="max-w-xs" />
 
-          <LabelFilterSelect />
+        <LabelFilterSelect />
 
-          <ViewToggle className="ms-auto" />
+        <ViewToggle className="ms-auto" />
 
-          <NewProjectDialog />
-        </div>
-      )}
+        <NewProjectDialog />
+      </div>
 
       <div className="mt-6">
         {isLoading ? (
