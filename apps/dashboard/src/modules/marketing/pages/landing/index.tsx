@@ -22,11 +22,6 @@ export const LandingPage = () => {
           className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,var(--border)_1px,transparent_1px),linear-gradient(to_bottom,var(--border)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)] bg-size-[40px_40px] opacity-40"
         />
         <div className="sized-container relative flex flex-col items-center py-16 text-center sm:py-20">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 font-mono text-[0.7rem] text-muted-foreground">
-            <span className="size-1.5 animate-pulse rounded-full bg-primary" />
-            {hero.eyebrow.toLowerCase()}
-          </p>
-
           <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
             {hero.title}
           </h1>
@@ -48,9 +43,7 @@ export const LandingPage = () => {
             </Button>
           </div>
 
-          <p className="mt-5 font-mono text-[0.7rem] text-muted-foreground/80">
-            <span className="text-primary">$</span> npx hostleaf deploy ./dist
-          </p>
+
 
           <div className="mt-12 w-full sm:mt-14">
             <DeployMock />

@@ -8,8 +8,7 @@ export { BRAND_NAME };
 export const SITE_HOST = 'hostleaf.cloud';
 
 export const hero = {
-  eyebrow: 'Static hosting for internal teams',
-  title: 'From HTML file to a link your team can open.',
+  title: 'From HTML file to a link yzour team can open.',
   subtitle:
     'Drop a folder or a single file and Hostleaf gives you a shareable URL in seconds. Keep it public, lock it to your team, or invite specific people.',
   primaryCta: { label: 'Start free', href: '/signup' },
