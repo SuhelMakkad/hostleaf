@@ -22,12 +22,14 @@ export const features: Feature[] = [
   {
     icon: Zap,
     title: 'Instant deploys',
-    description: 'Drop a folder or zip and your site is live on a real URL in seconds — no build step.',
+    description:
+      'Drop a folder or zip and your site is live on a real URL in seconds — no build step.',
   },
   {
     icon: Lock,
     title: 'Private by choice',
-    description: 'Public, team-only, or invite specific emails. The right people see it; nobody else does.',
+    description:
+      'Public, team-only, or invite specific emails. The right people see it; nobody else does.',
   },
   {
     icon: Globe,

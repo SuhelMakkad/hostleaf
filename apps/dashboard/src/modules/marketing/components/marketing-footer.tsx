@@ -10,37 +10,37 @@ export const MarketingFooter = () => {
       <div className="sized-container grid gap-8 sm:grid-cols-[1.5fr_1fr_1fr]">
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
-            <span className="bg-primary/10 text-primary inline-flex size-6 items-center justify-center rounded-md">
+            <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Terminal className="size-3.5" />
             </span>
             {BRAND_NAME}
           </div>
-          <p className="text-muted-foreground max-w-xs text-xs">{footerTagline}</p>
+          <p className="max-w-xs text-xs text-muted-foreground">{footerTagline}</p>
         </div>
 
         <div className="flex flex-col gap-2 text-xs">
-          <span className="text-muted-foreground text-[0.65rem] font-medium tracking-wider uppercase">
+          <span className="text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase">
             Product
           </span>
           {navLinks.map((l) => (
-            <Link key={l.href} href={l.href} className="hover:text-primary w-fit">
+            <Link key={l.href} href={l.href} className="w-fit hover:text-primary">
               {l.label}
             </Link>
           ))}
-          <Link href={routes.signup} className="hover:text-primary w-fit">
+          <Link href={routes.signup} className="w-fit hover:text-primary">
             Sign up
           </Link>
         </div>
 
         <div className="flex flex-col gap-2 text-xs">
-          <span className="text-muted-foreground text-[0.65rem] font-medium tracking-wider uppercase">
+          <span className="text-[0.65rem] font-medium tracking-wider text-muted-foreground uppercase">
             Theme
           </span>
           <ThemeSwitcher />
         </div>
       </div>
 
-      <div className="sized-container text-muted-foreground mt-10 text-[0.65rem]">
+      <div className="sized-container mt-10 text-[0.65rem] text-muted-foreground">
         © {new Date().getFullYear()} {BRAND_NAME}.
       </div>
     </footer>

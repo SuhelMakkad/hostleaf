@@ -7,7 +7,7 @@ name: Deploy site-server
 on:
   push:
     tags:
-      - "site-server-v*"
+      - 'site-server-v*'
   workflow_dispatch:
 
 # One deploy at a time; a newer tag cancels an in-flight older one.

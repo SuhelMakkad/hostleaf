@@ -23,11 +23,11 @@ export const WindowChrome = ({
   return (
     <div
       className={cn(
-        'bg-card border-border overflow-hidden rounded-xl border shadow-xl shadow-black/5',
+        'overflow-hidden rounded-xl border border-border bg-card shadow-xl shadow-black/5',
         className
       )}
     >
-      <div className="border-border/80 bg-muted/40 flex items-center gap-3 border-b px-4 py-2.5">
+      <div className="flex items-center gap-3 border-b border-border/80 bg-muted/40 px-4 py-2.5">
         <div className="flex items-center gap-1.5">
           {/* Neutral terminal-window dots — allowed literal colors. */}
           <span className="size-3 rounded-full bg-[#ff5f57]" />
@@ -37,12 +37,12 @@ export const WindowChrome = ({
 
         {label ? (
           urlBar ? (
-            <div className="bg-background/70 border-border/70 text-muted-foreground mx-auto flex max-w-[60%] items-center gap-1.5 truncate rounded-md border px-2.5 py-1 font-mono text-[0.7rem]">
-              <span className="bg-primary size-1.5 shrink-0 rounded-full" />
+            <div className="mx-auto flex max-w-[60%] items-center gap-1.5 truncate rounded-md border border-border/70 bg-background/70 px-2.5 py-1 font-mono text-[0.7rem] text-muted-foreground">
+              <span className="size-1.5 shrink-0 rounded-full bg-primary" />
               <span className="truncate">{label}</span>
             </div>
           ) : (
-            <span className="text-muted-foreground mx-auto font-mono text-[0.7rem] tracking-tight">
+            <span className="mx-auto font-mono text-[0.7rem] tracking-tight text-muted-foreground">
               {label}
             </span>
           )

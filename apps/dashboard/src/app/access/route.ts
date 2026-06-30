@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { BRAND_NAME } from '@/constants/brand';
 import { routes } from '@/constants/routes';
 import { getSession } from '@/server/auth';
 import { signAccessToken } from '@/server/auth/site-access';
 import { canViewProject, getProjectBySubdomain } from '@/server/features/projects';
-import { BRAND_NAME } from '@/constants/brand';
 import { env } from '@/utils/env';
 
 /**

@@ -81,7 +81,8 @@ export function BillingPage() {
         <div>
           <h1 className="text-xl font-semibold">Billing</h1>
           <p className="text-sm text-muted-foreground">
-            You&rsquo;re on the <span className="font-medium">{PLAN_LABELS[currentPlan]}</span> plan.
+            You&rsquo;re on the <span className="font-medium">{PLAN_LABELS[currentPlan]}</span>{' '}
+            plan.
             {data.currentPeriodEnd && onPaidPlan
               ? ` Renews ${new Date(data.currentPeriodEnd).toLocaleDateString()}.`
               : ''}

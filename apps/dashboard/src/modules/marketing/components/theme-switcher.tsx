@@ -1,9 +1,9 @@
 'use client';
 
-import { COLOR_THEMES, useColorTheme } from '@/components/providers/color-theme';
-import { cn } from '@/utils/cn';
 import { MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { COLOR_THEMES, useColorTheme } from '@/components/providers/color-theme';
+import { cn } from '@/utils/cn';
 
 const MODES = [
   { value: 'light', Icon: SunIcon, label: 'Light' },
@@ -40,7 +40,7 @@ export const ThemeSwitcher = () => {
               className={cn(
                 'flex size-7 items-center justify-center rounded-md border transition-colors',
                 active
-                  ? 'border-primary text-primary bg-primary/10'
+                  ? 'border-primary bg-primary/10 text-primary'
                   : 'border-border text-muted-foreground hover:border-primary/40'
               )}
             >
@@ -61,7 +61,7 @@ export const ThemeSwitcher = () => {
               aria-label={id}
               className={cn(
                 'size-6 rounded-full border-2 transition-transform',
-                active ? 'border-foreground scale-110' : 'border-transparent hover:scale-105',
+                active ? 'scale-110 border-foreground' : 'border-transparent hover:scale-105',
                 SWATCHES[id]
               )}
             />

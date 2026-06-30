@@ -6,9 +6,7 @@ describe('subdomainLabel', () => {
     expect(subdomainLabel('hostleaf.cloud', 'shop.hostleaf.cloud')).toBe('shop');
   });
   it('lowercases the label', () => {
-    expect(subdomainLabel('hostleaf.cloud', 'ABC123.hostleaf.cloud')).toBe(
-      'abc123'
-    );
+    expect(subdomainLabel('hostleaf.cloud', 'ABC123.hostleaf.cloud')).toBe('abc123');
   });
   it('rejects the bare apex (no label)', () => {
     expect(subdomainLabel('hostleaf.cloud', 'hostleaf.cloud')).toBeNull();

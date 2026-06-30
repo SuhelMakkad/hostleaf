@@ -8,13 +8,13 @@ import { BRAND_NAME, navLinks } from '@/modules/marketing/content';
 // Console-styled header. Server component; ModeToggle is its own client island.
 export const ConsoleHeader = () => {
   return (
-    <header className="bg-background/80 border-border/60 sticky top-0 z-20 w-full border-b backdrop-blur-md">
+    <header className="sticky top-0 z-20 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
       <nav className="sized-container flex h-14 items-center gap-2">
         <Link
           href={routes.landing}
           className="me-auto flex items-center gap-2 font-mono text-sm font-semibold tracking-tight"
         >
-          <span className="bg-primary text-primary-foreground inline-flex size-6 items-center justify-center rounded-md">
+          <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <Terminal className="size-3.5" />
           </span>
           {BRAND_NAME.toLowerCase()}
