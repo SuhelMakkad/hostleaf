@@ -74,7 +74,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                 </div>
                 <div className="space-y-0.5">
                   <p className="text-sm font-medium">{title}</p>
-                  <p className="text-xs text-primary-foreground/70">{desc}</p>
+                  <p className="text-xs font-medium text-primary-foreground/70">{desc}</p>
                 </div>
               </li>
             ))}

@@ -3,7 +3,8 @@ import { ArrowRight, Check, Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { MarketingFooter } from '@/modules/marketing/components/marketing-footer';
 import { PricingSection } from '@/modules/marketing/components/pricing-section';
-import { closing, hero, SITE_HOST } from '@/modules/marketing/content';
+import { closing, hero, mcpSetup, SITE_HOST } from '@/modules/marketing/content';
+import { AgentSetup } from './_components/agent-setup';
 import { ChatMock } from './_components/chat-mock';
 import { ConsoleHeader } from './_components/console-header';
 import { DeployMock } from './_components/deploy-mock';
@@ -79,6 +80,20 @@ export const LandingPage = () => {
           </div>
           <ChatMock />
         </div>
+      </section>
+
+      {/* Connect — copy-paste MCP setup per agent */}
+      <section id="mcp" className="sized-container py-20">
+        <div className="mb-10 flex flex-col items-center gap-3 text-center">
+          <span className="font-mono text-xs tracking-widest text-primary uppercase">
+            {mcpSetup.eyebrow}
+          </span>
+          <h2 className="text-3xl font-semibold tracking-tight text-balance">{mcpSetup.title}</h2>
+          <p className="max-w-xl text-sm leading-relaxed text-pretty text-muted-foreground">
+            {mcpSetup.subtitle}
+          </p>
+        </div>
+        <AgentSetup />
       </section>
 
       <PricingSection />

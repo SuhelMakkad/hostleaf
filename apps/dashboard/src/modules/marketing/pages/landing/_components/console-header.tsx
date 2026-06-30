@@ -12,7 +12,7 @@ export const ConsoleHeader = () => {
       <nav className="sized-container flex h-14 items-center gap-2">
         <Link
           href={routes.landing}
-          className="me-auto flex items-center gap-2 font-mono text-sm font-semibold tracking-tight"
+          className="me-auto flex items-center gap-2 text-sm font-semibold tracking-tight"
         >
           <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <Terminal className="size-3.5" />
@@ -26,7 +26,7 @@ export const ConsoleHeader = () => {
             key={l.href}
             size="sm"
             variant="ghost"
-            className="hidden font-mono text-xs sm:inline-flex"
+            className="hidden text-xs sm:inline-flex"
             render={<Link href={l.href} />}
           >
             {l.label}
@@ -36,12 +36,12 @@ export const ConsoleHeader = () => {
         <Button
           size="sm"
           variant="ghost"
-          className="font-mono text-xs"
+          className="text-xs"
           render={<Link href={routes.login} />}
         >
           Sign In
         </Button>
-        <Button size="sm" className="font-mono text-xs" render={<Link href={routes.signup} />}>
+        <Button size="sm" className="text-xs" render={<Link href={routes.signup} />}>
           Start Free
         </Button>
         <ModeToggle />
