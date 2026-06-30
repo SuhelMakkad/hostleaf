@@ -60,7 +60,7 @@ STORAGE_REGION = "auto"
 
 [[env.production.kv_namespaces]]
 binding = "RESOLVER_CACHE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "ca935aecccb048f6b2f99b5f4f506e95"
 
 # The wildcard route is attached to the production zone. Every hosted site
 # (`<id>.hostleaf.cloud`) flows through this Worker; the apex
