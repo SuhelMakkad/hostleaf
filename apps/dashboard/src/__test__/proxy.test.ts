@@ -10,15 +10,9 @@ const req = (path: string, opts?: { session?: boolean }) =>
 const locationOf = (res: Response | undefined) => res?.headers.get('location');
 
 describe('proxy edge gate', () => {
-  it('lets logged-out visitors see the landing index', () => {
+  it('lets logged-out visitors see the landing page', () => {
     const res = proxy(req('/'));
     expect(locationOf(res)).toBeNull(); // NextResponse.next() — no redirect
-  });
-
-  it('lets logged-out visitors see each marketing variant', () => {
-    for (const p of ['/1', '/2', '/3', '/4']) {
-      expect(locationOf(proxy(req(p)))).toBeNull();
-    }
   });
 
   it('redirects logged-out visitors on a gated route to /login', () => {

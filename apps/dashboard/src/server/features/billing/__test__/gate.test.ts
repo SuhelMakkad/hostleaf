@@ -42,14 +42,14 @@ describe('billing gate', () => {
   });
 
   describe('assertStorageHeadroom', () => {
-    it('blocks an upload that would exceed the Free quota (100 MB)', () => {
-      expect(() => assertStorageHeadroom(99 * MB, 2 * MB, PLAN_LIMITS.free)).toThrow(
+    it('blocks an upload that would exceed the Free quota (10 MB)', () => {
+      expect(() => assertStorageHeadroom(9 * MB, 2 * MB, PLAN_LIMITS.free)).toThrow(
         FeatureGateError
       );
     });
 
     it('allows an upload that fits', () => {
-      expect(() => assertStorageHeadroom(50 * MB, 10 * MB, PLAN_LIMITS.free)).not.toThrow();
+      expect(() => assertStorageHeadroom(5 * MB, 3 * MB, PLAN_LIMITS.free)).not.toThrow();
     });
   });
 
