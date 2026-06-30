@@ -24,6 +24,20 @@ export const env = createEnv({
     // OAuth callback URL, must exactly match a redirect URI registered in the
     // WorkOS dashboard and the `/auth/callback` route. Differs per environment.
     WORKOS_REDIRECT_URI: z.url(),
+    // --- MCP server (AI-agent access) -----------------------------------------
+    // AI agents reach the same project actions over the Model Context Protocol,
+    // authenticated with WorkOS AuthKit as the OAuth 2.1 Authorization Server
+    // (the MCP route is the Resource Server). See src/server/mcp/.
+    // AuthKit domain — the token issuer + JWKS base, e.g. https://your-slug.authkit.app
+    // (or a custom domain). NOT derivable from WORKOS_CLIENT_ID; copy it from the
+    // WorkOS dashboard. Optional so non-MCP environments still boot; the MCP route
+    // throws a clear error if invoked while unset.
+    WORKOS_AUTHKIT_DOMAIN: z.url().optional(),
+    // Public URL of the MCP endpoint. Used as the JWT audience and the
+    // protected-resource `resource` identifier, so it MUST match the Resource
+    // Indicator registered in the WorkOS dashboard exactly (e.g.
+    // https://dashboard.hostleaf.cloud/api/mcp). Optional alongside the domain.
+    MCP_SERVER_URL: z.url().optional(),
     // S3-compatible object store backing hosted sites: <bucket>/<id>/<path>.
     // Production is Cloudflare R2; local dev is MinIO (docker-compose). The same
     // code path targets both — only the endpoint/creds differ. R2 endpoint is

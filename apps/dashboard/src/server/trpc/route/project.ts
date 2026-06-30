@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { MAX_FILE_BYTES, MAX_UPLOAD_FILES } from '@/lib/storage';
 import { ADMIN_PERMISSION } from '@/server/auth';
-import { VISIBILITIES } from '@/server/db/schema';
 import {
   addProjectShare,
   checkSubdomain,
@@ -22,20 +20,22 @@ import {
   updateEmoji,
   updateSubdomain,
 } from '@/server/features/projects';
-import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
+import {
+  emojiSchema,
+  fileContentSchema,
+  filePathSchema,
+  optionalSubdomainSchema,
+  presignFilesSchema,
+  projectIdSchema,
+  projectNameSchema,
+  purgePathsSchema,
+  shareEmailSchema,
+  subdomainSchema,
+  visibilitySchema,
+} from '@/server/features/projects/schemas';
 import { createTRPCRouter, userProcedure } from '../init';
 
-// Shared zod schema: normalize then apply the same RFC 1123 / reserved-word
-// rules the client uses, so a tampered request can't bypass them.
-const subdomainSchema = z
-  .string()
-  .transform(normalizeSubdomain)
-  .superRefine((value, ctx) => {
-    const error = validateSubdomain(value);
-    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: subdomainErrorMessage(error) });
-  });
-
-const idInput = z.object({ id: z.string().min(1) });
+const idInput = z.object({ id: projectIdSchema });
 
 // The signed-in user acting on a project. Threaded into the feature layer so it
 // scopes the list to the owner and gates by-id access (owner, or any admin).
@@ -71,14 +71,11 @@ export const projectRouter = createTRPCRouter({
   create: userProcedure
     .input(
       z.object({
-        name: z.string().trim().min(1).max(120),
+        name: projectNameSchema,
         // Blank/whitespace means "give me a random URL" — fall back to the id.
-        subdomain: z.preprocess(
-          (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-          subdomainSchema.optional()
-        ),
+        subdomain: optionalSubdomainSchema,
         // Optional Notion-style page icon.
-        emoji: z.string().max(16).optional(),
+        emoji: emojiSchema.optional(),
       })
     )
     .mutation(({ ctx, input }) =>
@@ -98,7 +95,7 @@ export const projectRouter = createTRPCRouter({
   // Rename the public subdomain. `id` (and therefore storage) is untouched, so
   // this is a single-column update — no files move.
   updateSubdomain: userProcedure
-    .input(z.object({ id: z.string().min(1), subdomain: subdomainSchema }))
+    .input(z.object({ id: projectIdSchema, subdomain: subdomainSchema }))
     .mutation(({ ctx, input }) =>
       updateSubdomain({
         id: input.id,
@@ -110,7 +107,7 @@ export const projectRouter = createTRPCRouter({
 
   // Set or clear the project's emoji. `null` clears it back to the default icon.
   updateEmoji: userProcedure
-    .input(z.object({ id: z.string().min(1), emoji: z.string().max(16).nullable() }))
+    .input(z.object({ id: projectIdSchema, emoji: emojiSchema.nullable() }))
     .mutation(({ ctx, input }) =>
       updateEmoji({ id: input.id, emoji: input.emoji, actor: actorOf(ctx) })
     ),
@@ -124,7 +121,7 @@ export const projectRouter = createTRPCRouter({
   // access against the signed-in user.
 
   setVisibility: userProcedure
-    .input(z.object({ id: z.string().min(1), visibility: z.enum(VISIBILITIES) }))
+    .input(z.object({ id: projectIdSchema, visibility: visibilitySchema }))
     .mutation(({ ctx, input }) =>
       setProjectVisibility({
         id: input.id,
@@ -139,9 +136,7 @@ export const projectRouter = createTRPCRouter({
     .query(({ ctx, input }) => listProjectShares({ id: input.id, actor: actorOf(ctx) })),
 
   addShare: userProcedure
-    .input(
-      z.object({ id: z.string().min(1), email: z.string().trim().toLowerCase().email().max(254) })
-    )
+    .input(z.object({ id: projectIdSchema, email: shareEmailSchema }))
     .mutation(({ ctx, input }) =>
       addProjectShare({
         id: input.id,
@@ -151,9 +146,7 @@ export const projectRouter = createTRPCRouter({
     ),
 
   removeShare: userProcedure
-    .input(
-      z.object({ id: z.string().min(1), email: z.string().trim().toLowerCase().email().max(254) })
-    )
+    .input(z.object({ id: projectIdSchema, email: shareEmailSchema }))
     .mutation(({ ctx, input }) =>
       removeProjectShare({
         id: input.id,
@@ -173,20 +166,7 @@ export const projectRouter = createTRPCRouter({
   // bypassing the dashboard for the bytes. Validation (path/extension/count/
   // per-file size) happens here at presign time.
   createUploadUrls: userProcedure
-    .input(
-      z.object({
-        id: z.string().min(1),
-        files: z
-          .array(
-            z.object({
-              path: z.string().min(1).max(1024),
-              size: z.number().int().nonnegative().max(MAX_FILE_BYTES),
-            })
-          )
-          .min(1)
-          .max(MAX_UPLOAD_FILES),
-      })
-    )
+    .input(z.object({ id: projectIdSchema, files: presignFilesSchema }))
     .mutation(({ ctx, input }) =>
       createProjectUploadUrls({
         id: input.id,
@@ -199,31 +179,20 @@ export const projectRouter = createTRPCRouter({
   // Invalidate the edge cache for paths the client just uploaded directly. Best
   // effort — the content cache TTL is the backstop.
   purgeUploads: userProcedure
-    .input(
-      z.object({
-        id: z.string().min(1),
-        paths: z.array(z.string().min(1).max(1024)).min(1).max(MAX_UPLOAD_FILES),
-      })
-    )
+    .input(z.object({ id: projectIdSchema, paths: purgePathsSchema }))
     .mutation(({ ctx, input }) =>
       purgeProjectUploads({ id: input.id, paths: input.paths, actor: actorOf(ctx) })
     ),
 
   deleteFile: userProcedure
-    .input(z.object({ id: z.string().min(1), path: z.string().min(1).max(1024) }))
+    .input(z.object({ id: projectIdSchema, path: filePathSchema }))
     .mutation(({ ctx, input }) =>
       deleteProjectFile({ id: input.id, path: input.path, actor: actorOf(ctx) })
     ),
 
   // Rename/move a single file. Rejected if the destination already exists.
   renameFile: userProcedure
-    .input(
-      z.object({
-        id: z.string().min(1),
-        fromPath: z.string().min(1).max(1024),
-        toPath: z.string().min(1).max(1024),
-      })
-    )
+    .input(z.object({ id: projectIdSchema, fromPath: filePathSchema, toPath: filePathSchema }))
     .mutation(({ ctx, input }) =>
       renameProjectFile({
         id: input.id,
@@ -236,7 +205,7 @@ export const projectRouter = createTRPCRouter({
   // Read a single file's content for the editor. Binary files come back with
   // `content: null` and `editable: false`.
   fileContent: userProcedure
-    .input(z.object({ id: z.string().min(1), path: z.string().min(1).max(1024) }))
+    .input(z.object({ id: projectIdSchema, path: filePathSchema }))
     .query(({ ctx, input }) =>
       readProjectFile({ id: input.id, path: input.path, actor: actorOf(ctx) })
     ),
@@ -244,13 +213,7 @@ export const projectRouter = createTRPCRouter({
   // Write a single file (create or overwrite). `content` is capped at the
   // per-file byte limit; storage re-validates the real UTF-8 byte length.
   saveFile: userProcedure
-    .input(
-      z.object({
-        id: z.string().min(1),
-        path: z.string().min(1).max(1024),
-        content: z.string().max(MAX_FILE_BYTES),
-      })
-    )
+    .input(z.object({ id: projectIdSchema, path: filePathSchema, content: fileContentSchema }))
     .mutation(({ ctx, input }) =>
       saveProjectFile({
         id: input.id,

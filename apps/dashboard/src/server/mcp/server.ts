@@ -1,0 +1,438 @@
+import 'server-only';
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { TRPCError } from '@trpc/server';
+import { createMcpHandler } from 'mcp-handler';
+import { z } from 'zod';
+import { MAX_FILE_BYTES } from '@/lib/storage';
+import {
+  addProjectShare,
+  checkSubdomain,
+  createProject,
+  deleteProject,
+  deleteProjectFile,
+  getProjectById,
+  listProjectFiles,
+  listProjects,
+  listProjectShares,
+  readProjectFile,
+  removeProjectShare,
+  renameProjectFile,
+  saveProjectFile,
+  setProjectVisibility,
+  updateEmoji,
+  updateSubdomain,
+  uploadProjectFile,
+} from '@/server/features/projects';
+import {
+  emojiSchema,
+  fileContentSchema,
+  filePathSchema,
+  optionalSubdomainSchema,
+  projectIdSchema,
+  projectNameSchema,
+  shareEmailSchema,
+  subdomainSchema,
+  visibilitySchema,
+} from '@/server/features/projects/schemas';
+import type { McpAuthContext } from './auth';
+import { toMcpError } from './errors';
+
+/**
+ * The MCP tool surface. Every tool is a thin adapter over the same feature-layer
+ * functions the tRPC project router calls — it reads the authenticated agent's
+ * `actor` + `limits` (resolved in src/server/mcp/auth.ts and threaded through
+ * `withMcpAuth` into `extra.authInfo.extra`), validates input with the shared
+ * zod schemas in features/projects/schemas.ts, and delegates. Ownership and
+ * billing gates therefore behave identically to the human dashboard.
+ */
+
+/** Read the agent's auth context off the request, or reject (withMcpAuth makes
+ * this present, so a miss means a misconfigured pipeline). */
+function ctxOf(extra: { authInfo?: { extra?: unknown } }): McpAuthContext {
+  const ctx = extra.authInfo?.extra as McpAuthContext | undefined;
+  if (!ctx) throw new TRPCError({ code: 'UNAUTHORIZED', message: 'Not authenticated.' });
+  return ctx;
+}
+
+/** Serialize a successful result as MCP text content (pretty JSON). */
+function ok(data: unknown): CallToolResult {
+  const text = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+  return { content: [{ type: 'text', text }] };
+}
+
+// Upload content is a string (UTF-8 or base64); cap generously above the byte
+// ceiling since base64 inflates ~33% — the decoded-byte gates are authoritative.
+const uploadContentSchema = z.string().max(MAX_FILE_BYTES * 2);
+
+export const mcpHandler = createMcpHandler(
+  (server) => {
+    // --- Projects -------------------------------------------------------------
+
+    server.registerTool(
+      'list_projects',
+      {
+        title: 'List projects',
+        description: 'List the projects you own, optionally filtered by search text or label id.',
+        inputSchema: {
+          search: z.string().optional(),
+          label: z.string().optional(),
+        },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          const result = await listProjects({
+            search: input.search,
+            label: input.label,
+            requester: { id: actor.id, email: actor.email },
+          });
+          return ok(result);
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'get_project',
+      {
+        title: 'Get project',
+        description: 'Fetch a single project (with its labels) by id. Returns null if not found.',
+        inputSchema: { id: projectIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await getProjectById({ id: input.id, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'check_subdomain',
+      {
+        title: 'Check subdomain availability',
+        description: 'Check whether a subdomain is valid and free before creating/renaming.',
+        inputSchema: { subdomain: z.string() },
+      },
+      async (input, extra) => {
+        try {
+          ctxOf(extra);
+          return ok(await checkSubdomain({ subdomain: input.subdomain }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'create_project',
+      {
+        title: 'Create project',
+        description:
+          'Create a new project owned by you. A custom subdomain requires a paid plan; ' +
+          'otherwise the project gets an auto-generated URL.',
+        inputSchema: {
+          name: projectNameSchema,
+          subdomain: optionalSubdomainSchema,
+          emoji: emojiSchema.optional(),
+        },
+      },
+      async (input, extra) => {
+        try {
+          const { actor, limits } = ctxOf(extra);
+          // Free plans can't choose a subdomain — drop it so they get the auto id;
+          // the feature-layer gate is the authoritative backstop.
+          return ok(
+            await createProject({
+              name: input.name,
+              subdomain: limits.canChooseSubdomain ? input.subdomain : undefined,
+              owner: actor.email,
+              emoji: input.emoji,
+              limits,
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'update_subdomain',
+      {
+        title: 'Rename subdomain',
+        description: "Change a project's public subdomain (paid plans only).",
+        inputSchema: { id: projectIdSchema, subdomain: subdomainSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor, limits } = ctxOf(extra);
+          return ok(
+            await updateSubdomain({
+              id: input.id,
+              subdomain: input.subdomain,
+              actor,
+              limits,
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'update_emoji',
+      {
+        title: 'Set project emoji',
+        description: "Set or clear a project's emoji icon. Pass null to clear it.",
+        inputSchema: { id: projectIdSchema, emoji: emojiSchema.nullable() },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await updateEmoji({ id: input.id, emoji: input.emoji, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'delete_project',
+      {
+        title: 'Delete project',
+        description: 'Permanently delete a project and all of its hosted files.',
+        inputSchema: { id: projectIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await deleteProject({ id: input.id, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    // --- Visibility & sharing -------------------------------------------------
+
+    server.registerTool(
+      'set_visibility',
+      {
+        title: 'Set visibility',
+        description:
+          'Set a project to public, private, or shared. Private/shared require a paid plan.',
+        inputSchema: { id: projectIdSchema, visibility: visibilitySchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor, limits } = ctxOf(extra);
+          return ok(
+            await setProjectVisibility({
+              id: input.id,
+              visibility: input.visibility,
+              actor,
+              limits,
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'list_shares',
+      {
+        title: 'List shares',
+        description: 'List the emails a shared project has been granted to.',
+        inputSchema: { id: projectIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await listProjectShares({ id: input.id, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'add_share',
+      {
+        title: 'Add share',
+        description: 'Grant a specific email view access to a shared project.',
+        inputSchema: { id: projectIdSchema, email: shareEmailSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await addProjectShare({ id: input.id, email: input.email, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'remove_share',
+      {
+        title: 'Remove share',
+        description: "Revoke an email's view access to a shared project.",
+        inputSchema: { id: projectIdSchema, email: shareEmailSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await removeProjectShare({ id: input.id, email: input.email, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    // --- Hosted files ---------------------------------------------------------
+
+    server.registerTool(
+      'list_files',
+      {
+        title: 'List files',
+        description: "List a project's hosted files (path, size, content type).",
+        inputSchema: { id: projectIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await listProjectFiles({ id: input.id, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'read_file',
+      {
+        title: 'Read file',
+        description:
+          "Read a text file's content. Binary files return content: null and editable: false.",
+        inputSchema: { id: projectIdSchema, path: filePathSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await readProjectFile({ id: input.id, path: input.path, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'save_file',
+      {
+        title: 'Save text file',
+        description: 'Create or overwrite a text file with UTF-8 content.',
+        inputSchema: { id: projectIdSchema, path: filePathSchema, content: fileContentSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await saveProjectFile({ id: input.id, path: input.path, content: input.content, actor })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'upload_file',
+      {
+        title: 'Upload file',
+        description:
+          'Upload a single file (text or binary) into a project. Use encoding "base64" for ' +
+          'binary assets (images, fonts, …) and "utf8" for text. Counts against your storage quota.',
+        inputSchema: {
+          id: projectIdSchema,
+          path: filePathSchema,
+          content: uploadContentSchema,
+          encoding: z.enum(['utf8', 'base64']).default('utf8'),
+        },
+      },
+      async (input, extra) => {
+        try {
+          const { actor, limits } = ctxOf(extra);
+          return ok(
+            await uploadProjectFile({
+              id: input.id,
+              path: input.path,
+              content: input.content,
+              encoding: input.encoding,
+              actor,
+              limits,
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'rename_file',
+      {
+        title: 'Rename file',
+        description: 'Move/rename a file within a project. Rejected if the destination exists.',
+        inputSchema: { id: projectIdSchema, fromPath: filePathSchema, toPath: filePathSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await renameProjectFile({
+              id: input.id,
+              fromPath: input.fromPath,
+              toPath: input.toPath,
+              actor,
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'delete_file',
+      {
+        title: 'Delete file',
+        description: 'Delete a single file from a project.',
+        inputSchema: { id: projectIdSchema, path: filePathSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await deleteProjectFile({ id: input.id, path: input.path, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+  },
+  {
+    serverInfo: { name: 'hostleaf', version: '1.0.0' },
+    capabilities: { tools: {} },
+  },
+  {
+    // Must match where the [transport] route lives: src/app/api/[transport].
+    basePath: '/api',
+    verboseLogs: process.env.NODE_ENV !== 'production',
+  }
+);

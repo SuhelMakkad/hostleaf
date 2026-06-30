@@ -44,9 +44,12 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Skip Next internals, static assets, the API routes (tRPC + uploads, which
-  // guard themselves), the OAuth callback (`/auth/callback`, which sets the
-  // session), the health endpoint, and the /access handshake (which guards
-  // itself so a logged-out viewer keeps its `next` target).
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|healthz|access|auth/callback).*)'],
+  // Skip Next internals, static assets, the API routes (tRPC + uploads + MCP,
+  // which guard themselves), the OAuth callback (`/auth/callback`, which sets the
+  // session), the health endpoint, the /access handshake (which guards itself so
+  // a logged-out viewer keeps its `next` target), and the `.well-known/*` OAuth
+  // metadata (MCP clients must reach it unauthenticated to discover AuthKit).
+  matcher: [
+    '/((?!api|_next/static|_next/image|favicon.ico|healthz|access|auth/callback|\\.well-known).*)',
+  ],
 };
