@@ -1,0 +1,68 @@
+name: Deploy site-server
+
+# Deploys the Cloudflare Worker in apps/site-server to the `production`
+# environment. Triggered by pushing a tag like `site-server-v1.2.3`, or
+# manually via the Actions tab. Typecheck + tests gate the deploy; the
+# Worker's runtime secrets are synced to Cloudflare on every run.
+on:
+  push:
+    tags:
+      - "site-server-v*"
+  workflow_dispatch:
+
+# One deploy at a time; a newer tag cancels an in-flight older one.
+concurrency:
+  group: deploy-site-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm --filter site-server typecheck
+
+      - name: Test
+        run: pnpm --filter site-server test
+
+      - name: Deploy Worker + sync secrets
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/site-server
+          packageManager: pnpm
+          command: deploy --env production
+          environment: production
+          # Names of the Worker secrets to upload (via `wrangler secret bulk`).
+          # Each must have a matching entry in the `env:` block below.
+          secrets: |
+            DATABASE_URL
+            STORAGE_ENDPOINT
+            STORAGE_BUCKET
+            STORAGE_ACCESS_KEY_ID
+            STORAGE_SECRET_ACCESS_KEY
+            HOSTLEAF_ACCESS_SECRET
+            HOSTLEAF_PURGE_TOKEN
+            HOSTLEAF_DASHBOARD_URL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STORAGE_ENDPOINT: ${{ secrets.STORAGE_ENDPOINT }}
+          STORAGE_BUCKET: ${{ secrets.STORAGE_BUCKET }}
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+          HOSTLEAF_ACCESS_SECRET: ${{ secrets.HOSTLEAF_ACCESS_SECRET }}
+          HOSTLEAF_PURGE_TOKEN: ${{ secrets.HOSTLEAF_PURGE_TOKEN }}
+          HOSTLEAF_DASHBOARD_URL: ${{ secrets.HOSTLEAF_DASHBOARD_URL }}
