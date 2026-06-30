@@ -3,7 +3,15 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { TRPCError } from '@trpc/server';
 import { createMcpHandler } from 'mcp-handler';
 import { z } from 'zod';
+import { isLabelColor, LABEL_COLORS } from '@/constants/label';
 import { MAX_FILE_BYTES } from '@/lib/storage';
+import {
+  assignLabel,
+  createLabel,
+  deleteLabel,
+  listLabels,
+  unassignLabel,
+} from '@/server/features/labels';
 import {
   addProjectShare,
   checkSubdomain,
@@ -38,6 +46,7 @@ import {
   subdomainSchema,
   visibilitySchema,
 } from '@/server/features/projects/schemas';
+import { labelErrorMessage, normalizeLabelName, validateLabelName } from '@/utils/label';
 import { siteUrl } from '@/utils/site-url';
 import type { McpAuthContext } from './auth';
 import { toMcpError } from './errors';
@@ -74,6 +83,22 @@ function withSiteUrl<T extends { subdomain: string }>(project: T): T & { url: st
 // Upload content is a string (UTF-8 or base64); cap generously above the byte
 // ceiling since base64 inflates ~33% — the decoded-byte gates are authoritative.
 const uploadContentSchema = z.string().max(MAX_FILE_BYTES * 2);
+
+// Label input schemas mirror the tRPC label router so the MCP surface enforces
+// the same normalization, length, and palette rules the dashboard does.
+const labelNameSchema = z
+  .string()
+  .transform(normalizeLabelName)
+  .superRefine((value, ctx) => {
+    const error = validateLabelName(value);
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: labelErrorMessage(error) });
+  });
+
+const labelColorSchema = z
+  .string()
+  .refine(isLabelColor, { message: `Color must be one of: ${LABEL_COLORS.join(', ')}.` });
+
+const labelIdSchema = z.string().min(1);
 
 export const mcpHandler = createMcpHandler(
   (server) => {
@@ -495,6 +520,119 @@ export const mcpHandler = createMcpHandler(
         try {
           const { actor } = ctxOf(extra);
           return ok(await deleteProjectFile({ id: input.id, path: input.path, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    // --- Labels ---------------------------------------------------------------
+
+    server.registerTool(
+      'list_labels',
+      {
+        title: 'List labels',
+        description:
+          'List the labels you own, each with how many projects it is assigned to. Pass a ' +
+          "returned label `id` to list_projects's `label` filter, or to assign_label to tag a " +
+          'project.',
+        inputSchema: {},
+      },
+      async (_input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await listLabels({ id: actor.id, email: actor.email }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'create_label',
+      {
+        title: 'Create label',
+        description:
+          'Create a personal label for grouping projects. Names are normalized (trimmed, ' +
+          'lowercased) and must be unique across your labels. ' +
+          `Color must be one of: ${LABEL_COLORS.join(', ')}.`,
+        inputSchema: { name: labelNameSchema, color: labelColorSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await createLabel({ name: input.name, color: input.color, owner: actor.email })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'assign_label',
+      {
+        title: 'Assign label',
+        description:
+          'Attach one of your labels to one of your projects. Idempotent — re-assigning an ' +
+          'already-attached label is a no-op.',
+        inputSchema: { projectId: projectIdSchema, labelId: labelIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await assignLabel({
+              projectId: input.projectId,
+              labelId: input.labelId,
+              requester: { id: actor.id, email: actor.email },
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'unassign_label',
+      {
+        title: 'Unassign label',
+        description: 'Detach a label from a project. The label itself is kept.',
+        inputSchema: { projectId: projectIdSchema, labelId: labelIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await unassignLabel({
+              projectId: input.projectId,
+              labelId: input.labelId,
+              requester: { id: actor.id, email: actor.email },
+            })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'delete_label',
+      {
+        title: 'Delete label',
+        description:
+          'Permanently delete a label and remove it from every project it was assigned to. ' +
+          'Projects keep their other labels.',
+        inputSchema: { id: labelIdSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await deleteLabel({ id: input.id, requester: { id: actor.id, email: actor.email } })
+          );
         } catch (err) {
           return toMcpError(err);
         }
