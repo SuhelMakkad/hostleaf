@@ -14,13 +14,13 @@ interface PurgeBody {
 }
 
 export async function handlePurge(request: Request, env: Env): Promise<Response> {
-  if (!env.PREVIEWS_PURGE_TOKEN) {
+  if (!env.HOSTLEAF_PURGE_TOKEN) {
     return new Response('not found', { status: 404 });
   }
   if (request.method !== 'POST') {
     return new Response('method not allowed', { status: 405 });
   }
-  if (!bearerMatches(request, env.PREVIEWS_PURGE_TOKEN)) {
+  if (!bearerMatches(request, env.HOSTLEAF_PURGE_TOKEN)) {
     return new Response('unauthorized', { status: 401 });
   }
 

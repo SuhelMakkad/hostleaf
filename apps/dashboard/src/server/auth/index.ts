@@ -39,7 +39,7 @@ const cookieOptions = {
   secure: env.NODE_ENV === 'production',
   sameSite: 'lax' as const,
   path: '/',
-  // No `domain` → host-only, so the hosted `*.previews` sites can't read the
+  // No `domain` → host-only, so the hosted `*.hostleaf.cloud` sites can't read the
   // dashboard session.
 } as const;
 

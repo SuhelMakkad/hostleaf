@@ -3,6 +3,7 @@ import { routes } from '@/constants/routes';
 import { getSession } from '@/server/auth';
 import { signAccessToken } from '@/server/auth/site-access';
 import { canViewProject, getProjectBySubdomain } from '@/server/features/projects';
+import { BRAND_NAME } from '@/constants/brand';
 import { env } from '@/utils/env';
 
 /**
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return htmlResponse(
       403,
       'No access',
-      `<p>You're signed in as <strong>${escapeHtml(user.email)}</strong>, but you don't have access to this site.</p><p>Ask the owner to share it with you.</p><p><a href="${env.APP_URL}">Go to Previews</a></p>`
+      `<p>You're signed in as <strong>${escapeHtml(user.email)}</strong>, but you don't have access to this site.</p><p>Ask the owner to share it with you.</p><p><a href="${env.APP_URL}">Go to ${BRAND_NAME}</a></p>`
     );
   }
 

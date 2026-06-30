@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { BRAND_NAME } from '@/constants/brand';
 
 type PageMetaDataOptions = {
   title: string;
@@ -9,7 +10,7 @@ type PageMetaDataOptions = {
 };
 
 export const getPageMetaData = (options: PageMetaDataOptions): Metadata => {
-  const suffix = 'Previews';
+  const suffix = BRAND_NAME;
 
   return {
     title: options.title ? `${options.title} | ${suffix}` : suffix,

@@ -1,7 +1,7 @@
 import { customAlphabet } from 'nanoid';
 
 /**
- * Project ids double as DNS subdomain labels (`<id>.previews.hostleaf.cloud`)
+ * Project ids double as DNS subdomain labels (`<id>.hostleaf.cloud`)
  * and object-store prefixes (`<bucket>/<id>/<path>` in R2), so the alphabet is
  * restricted to lowercase letters and digits — RFC 1123 label-safe, with none
  * of nanoid's default `_`/`-`/uppercase characters that DNS would reject or

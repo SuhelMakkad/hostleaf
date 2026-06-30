@@ -1,4 +1,4 @@
-import { Leaf } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
 import { BRAND_NAME, footerTagline, navLinks } from '@/modules/marketing/content';
@@ -11,7 +11,7 @@ export const MarketingFooter = () => {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 text-sm font-semibold tracking-tight">
             <span className="bg-primary/10 text-primary inline-flex size-6 items-center justify-center rounded-md">
-              <Leaf className="size-3.5" />
+              <Terminal className="size-3.5" />
             </span>
             {BRAND_NAME}
           </div>

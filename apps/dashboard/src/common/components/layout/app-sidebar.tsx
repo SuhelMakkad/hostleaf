@@ -15,11 +15,12 @@ import {
   SidebarRail,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
-import { Leaf } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { navigationGroups } from '@/components/layout/navigation-config';
+import { BRAND_NAME } from '@/constants/brand';
 import { RecentProjects } from '@/components/layout/recent-projects';
 import { SidebarUpgradeCta } from '@/components/layout/sidebar-upgrade-cta';
 import { SidebarUser } from '@/components/layout/sidebar-user';
@@ -51,14 +52,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               size="lg"
               render={<Link href={routes.home} />}
-              tooltip="Previews"
+              tooltip={BRAND_NAME}
               onClick={() => setOpenMobile(false)}
             >
               <div className="grid size-9 place-content-center rounded-md bg-primary/75 shadow">
-                <Leaf className="size-5 text-white" />
+                <Terminal className="size-5 text-white" />
               </div>
               <div className="flex flex-col leading-none">
-                <span className="text-sm font-semibold">Previews</span>
+                <span className="text-sm font-semibold">{BRAND_NAME}</span>
                 <span className="text-xs text-foreground/70">Share Demos & POCs </span>
               </div>
             </SidebarMenuButton>

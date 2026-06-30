@@ -2,15 +2,15 @@
 #
 # Storage points at the local MinIO container (docker compose).
 STORAGE_ENDPOINT="http://localhost:9000"
-STORAGE_BUCKET="previews"
-STORAGE_ACCESS_KEY_ID="previews"
-STORAGE_SECRET_ACCESS_KEY="previews-secret"
+STORAGE_BUCKET="hostleaf"
+STORAGE_ACCESS_KEY_ID="hostleaf"
+STORAGE_SECRET_ACCESS_KEY="hostleaf-secret"
 STORAGE_REGION="auto"
 
 # These MUST match the dashboard's env/.env.local values.
-PREVIEWS_ACCESS_SECRET="dev-site-access-secret-min-32-characters-long"
-PREVIEWS_PURGE_TOKEN="dev-purge-token"
-PREVIEWS_DASHBOARD_URL="http://localhost:3000"
+HOSTLEAF_ACCESS_SECRET="dev-site-access-secret-min-32-characters-long"
+HOSTLEAF_PURGE_TOKEN="dev-purge-token"
+HOSTLEAF_DASHBOARD_URL="http://localhost:3000"
 
 # The Worker talks to Postgres over the Neon serverless (HTTP/WS) protocol, which
 # a plain local Postgres does not speak. For end-to-end local serving, point BOTH

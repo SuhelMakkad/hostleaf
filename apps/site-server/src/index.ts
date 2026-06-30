@@ -1,9 +1,9 @@
 // Cloudflare Worker serving hosted static sites from R2 on the per-project
-// wildcard subdomain `*.previews.hostleaf.cloud`. A faithful port of the former
+// wildcard subdomain `*.hostleaf.cloud`. A faithful port of the former
 // Go site-server: subdomain resolution, per-site access tokens, traffic
 // accounting, and cache purge — plus an edge content cache (caches.default).
 //
-//   https://<subdomain>.previews.hostleaf.cloud/<path>  ->  <bucket>/<id>/<path>
+//   https://<subdomain>.hostleaf.cloud/<path>  ->  <bucket>/<id>/<path>
 import type { Env } from './env';
 import { resolveSubdomain } from './lib/resolver';
 import { getObject } from './lib/storage';
@@ -46,7 +46,7 @@ async function serveSite(
     return text('method not allowed', 405);
   }
 
-  const subdomain = subdomainLabel(env.PREVIEWS_DOMAIN, url.hostname);
+  const subdomain = subdomainLabel(env.HOSTLEAF_DOMAIN, url.hostname);
   if (!subdomain) return text('not found', 404);
 
   let resolved;
@@ -65,7 +65,7 @@ async function serveSite(
   // viewer through the dashboard handshake before any bytes are served.
   if (isPrivate) {
     const token = accessCookie(request);
-    if (!(await verifyAccessToken(env.PREVIEWS_ACCESS_SECRET, token, id))) {
+    if (!(await verifyAccessToken(env.HOSTLEAF_ACCESS_SECRET, token, id))) {
       return redirectToAccess(env, url, request);
     }
   }
@@ -210,7 +210,7 @@ function buildHeaders(key: string, store: Response, isPrivate: boolean): Headers
 async function handleAccessGrant(request: Request, env: Env, url: URL): Promise<Response> {
   if (request.method !== 'GET') return text('method not allowed', 405);
 
-  const subdomain = subdomainLabel(env.PREVIEWS_DOMAIN, url.hostname);
+  const subdomain = subdomainLabel(env.HOSTLEAF_DOMAIN, url.hostname);
   if (!subdomain) return text('not found', 404);
 
   let resolved;
@@ -223,7 +223,7 @@ async function handleAccessGrant(request: Request, env: Env, url: URL): Promise<
   if (!resolved) return text('not found', 404);
 
   const token = url.searchParams.get('token');
-  if (!(await verifyAccessToken(env.PREVIEWS_ACCESS_SECRET, token, resolved.id))) {
+  if (!(await verifyAccessToken(env.HOSTLEAF_ACCESS_SECRET, token, resolved.id))) {
     return text('forbidden', 403);
   }
 
@@ -244,11 +244,11 @@ async function handleAccessGrant(request: Request, env: Env, url: URL): Promise<
  * fail closed with a 403 rather than leaking the site.
  */
 function redirectToAccess(env: Env, url: URL, request: Request): Response {
-  if (!env.PREVIEWS_ACCESS_SECRET || !env.PREVIEWS_DASHBOARD_URL) {
+  if (!env.HOSTLEAF_ACCESS_SECRET || !env.HOSTLEAF_DASHBOARD_URL) {
     return text('forbidden', 403);
   }
   const original = `${requestScheme(request, url)}://${url.host}${url.pathname}${url.search}`;
-  const dashboard = env.PREVIEWS_DASHBOARD_URL.replace(/\/+$/, '');
+  const dashboard = env.HOSTLEAF_DASHBOARD_URL.replace(/\/+$/, '');
   const dest = `${dashboard}/access?next=${encodeURIComponent(original)}`;
   return new Response(null, { status: 302, headers: { Location: dest } });
 }

@@ -1,5 +1,6 @@
-import { Globe, Leaf, PencilLine, Zap } from 'lucide-react';
+import { Globe, PencilLine, Terminal, Zap } from 'lucide-react';
 import { ModeToggle } from '@/components/theme-toggle';
+import { BRAND_NAME } from '@/constants/brand';
 import { cn } from '@/utils/cn';
 
 /** Product highlights shown on the brand panel of the auth split-screen. */
@@ -24,10 +25,10 @@ const HIGHLIGHTS = [
 const LogoAndName = ({ className }: { className?: string }) => (
   <div className={cn('relative flex items-center gap-2.5', className)}>
     <div className="grid size-10 place-content-center rounded-md bg-accent shadow">
-      <Leaf className="size-5" />
+      <Terminal className="size-5" />
     </div>
     <div className="flex flex-col leading-none">
-      <span className="text-sm font-semibold">Previews</span>
+      <span className="text-sm font-semibold">{BRAND_NAME}</span>
       <span className="text-xs text-primary-foreground/70">Share Demos & POCs </span>
     </div>
   </div>

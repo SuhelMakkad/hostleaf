@@ -8,7 +8,7 @@ import { env } from '@/utils/env';
  * The dashboard verifies the viewer's Better Auth session and authorization (in
  * the /access route handler), then mints a short-lived, signed token scoped to a
  * single project. The site-server Worker verifies that token offline with the
- * same shared secret (`PREVIEWS_ACCESS_SECRET`) — no dashboard session is ever
+ * same shared secret (`HOSTLEAF_ACCESS_SECRET`) — no dashboard session is ever
  * shared across subdomains (PRD §8) and no DB lookup happens on the serving path.
  *
  * Token format (must stay in lockstep with the Worker's verifier in

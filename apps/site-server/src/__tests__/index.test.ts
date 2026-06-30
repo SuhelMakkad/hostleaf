@@ -7,12 +7,12 @@ function req(headers: Record<string, string> = {}): Request {
 
 describe('requestScheme', () => {
   it('derives the scheme from the request URL on a production host', () => {
-    const url = new URL('https://shop.previews.hostleaf.cloud/');
+    const url = new URL('https://shop.hostleaf.cloud/');
     expect(requestScheme(req(), url)).toBe('https');
   });
 
   it('ignores a spoofed X-Forwarded-Proto on a production host', () => {
-    const url = new URL('https://shop.previews.hostleaf.cloud/');
+    const url = new URL('https://shop.hostleaf.cloud/');
     expect(requestScheme(req({ 'x-forwarded-proto': 'http' }), url)).toBe('https');
   });
 

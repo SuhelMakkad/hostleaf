@@ -46,10 +46,10 @@ export const env = createEnv({
     // purge is skipped and changes simply take effect after the cache TTL.
     SITE_SERVER_INTERNAL_URL: z.url().optional(),
     // Shared bearer token guarding the Worker's cache-purge endpoint (must match
-    // its PREVIEWS_PURGE_TOKEN). Injected at runtime by the platform.
+    // its HOSTLEAF_PURGE_TOKEN). Injected at runtime by the platform.
     SITE_SERVER_PURGE_TOKEN: z.string().min(1).optional(),
     // Shared HMAC secret used to sign the short-lived per-site access tokens that
-    // gate private/shared sites (must match the Worker's PREVIEWS_ACCESS_SECRET).
+    // gate private/shared sites (must match the Worker's HOSTLEAF_ACCESS_SECRET).
     // Min 32 chars; generate with `openssl rand -base64 32`. Optional so
     // public-only environments still boot, but it MUST be set (and identical on
     // both apps) wherever non-public visibility is used — otherwise the /access
@@ -77,12 +77,11 @@ export const env = createEnv({
   client: {
     // Which deployment this build targets. Inlined into the client bundle at
     // build time, so each environment is built from its own env/ file.
-    NEXT_PUBLIC_APP_ENV: z.enum(['local', 'staging', 'production']).default('local'),
+    NEXT_PUBLIC_APP_ENV: z.enum(['local', 'production']).default('local'),
     // Host suffix where hosted sites are served. The share URL for a project
     // is `<scheme>://<id>.<host>` (https everywhere except local localhost).
     //   local:      localhost:8787   (site-server Worker via wrangler dev)
-    //   staging:    previews-staging.hostleaf.cloud
-    //   production: previews.hostleaf.cloud
+    //   production: hostleaf.cloud
     NEXT_PUBLIC_SITE_HOST: z.string().min(1),
   },
   experimental__runtimeEnv: {

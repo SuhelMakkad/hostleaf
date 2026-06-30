@@ -3,18 +3,18 @@ import { objectPath, safeNextPath, subdomainLabel } from '../paths';
 
 describe('subdomainLabel', () => {
   it('extracts the first label when constrained to a domain', () => {
-    expect(subdomainLabel('previews.hostleaf.cloud', 'shop.previews.hostleaf.cloud')).toBe('shop');
+    expect(subdomainLabel('hostleaf.cloud', 'shop.hostleaf.cloud')).toBe('shop');
   });
   it('lowercases the label', () => {
-    expect(subdomainLabel('previews.hostleaf.cloud', 'ABC123.previews.hostleaf.cloud')).toBe(
+    expect(subdomainLabel('hostleaf.cloud', 'ABC123.hostleaf.cloud')).toBe(
       'abc123'
     );
   });
   it('rejects the bare apex (no label)', () => {
-    expect(subdomainLabel('previews.hostleaf.cloud', 'previews.hostleaf.cloud')).toBeNull();
+    expect(subdomainLabel('hostleaf.cloud', 'hostleaf.cloud')).toBeNull();
   });
   it('rejects a host on the wrong domain', () => {
-    expect(subdomainLabel('previews.hostleaf.cloud', 'shop.example.com')).toBeNull();
+    expect(subdomainLabel('hostleaf.cloud', 'shop.example.com')).toBeNull();
   });
   it('accepts any first label when no domain is set (local)', () => {
     expect(subdomainLabel(undefined, 'test.localhost')).toBe('test');

@@ -1,5 +1,5 @@
 # Cloudflare Worker that serves hosted static sites from R2 on the per-project
-# wildcard subdomain `*.previews.hostleaf.cloud`. It replaces the former Go
+# wildcard subdomain `*.hostleaf.cloud`. It replaces the former Go
 # site-server: same behavior (subdomain resolution, per-site access tokens,
 # traffic accounting, cache purge) re-implemented on the Workers runtime.
 #
@@ -12,14 +12,14 @@
 # Secrets (prod: `wrangler secret put <NAME> --env production`; local: `.dev.vars`):
 #   DATABASE_URL              Neon connection string (HTTP serverless driver)
 #   STORAGE_ENDPOINT          R2 S3 endpoint: https://<account>.r2.cloudflarestorage.com
-#   STORAGE_BUCKET            R2 bucket name (e.g. previews)
+#   STORAGE_BUCKET            R2 bucket name (e.g. hostleaf)
 #   STORAGE_ACCESS_KEY_ID     R2 access key id
 #   STORAGE_SECRET_ACCESS_KEY R2 secret access key
-#   PREVIEWS_ACCESS_SECRET    HMAC secret; MUST equal the dashboard's SITE_ACCESS_SECRET
-#   PREVIEWS_PURGE_TOKEN      bearer guarding /internal/cache/purge; MUST equal the
+#   HOSTLEAF_ACCESS_SECRET    HMAC secret; MUST equal the dashboard's SITE_ACCESS_SECRET
+#   HOSTLEAF_PURGE_TOKEN      bearer guarding /internal/cache/purge; MUST equal the
 #                             dashboard's SITE_SERVER_PURGE_TOKEN
-#   PREVIEWS_DASHBOARD_URL    dashboard origin for the /access redirect
-name = "previews-site-server"
+#   HOSTLEAF_DASHBOARD_URL    dashboard origin for the /access redirect
+name = "hostleaf-site-server"
 main = "src/index.ts"
 compatibility_date = "2025-09-23"
 compatibility_flags = ["nodejs_compat"]
@@ -32,13 +32,13 @@ enabled = true
 # ── Local dev (top level) — `wrangler dev` ──────────────────────────────────
 # Deliberately NO route. `wrangler dev` rewrites every request's host to the
 # route pattern, so with a route active a request to `testt.localhost` arrives
-# as `previews.hostleaf.cloud` and the subdomain is always "previews". With no
-# route the real Host is preserved (`<label>.localhost:8787`). PREVIEWS_DOMAIN is
+# as `hostleaf.cloud` and the subdomain is always "hostleaf". With no
+# route the real Host is preserved (`<label>.localhost:8787`). HOSTLEAF_DOMAIN is
 # empty so any `<label>.localhost` is accepted. Secrets/storage come from
 # `.dev.vars` (the DB is a Neon dev branch — the serverless driver can't talk to
 # a plain local Postgres).
 [vars]
-PREVIEWS_DOMAIN = ""
+HOSTLEAF_DOMAIN = ""
 STORAGE_REGION = "auto"
 
 # Subdomain → project resolver cache (see src/resolver.ts). The id is ignored in
@@ -50,12 +50,12 @@ id = "REPLACE_WITH_KV_NAMESPACE_ID"
 # ── Production — `wrangler deploy --env production` ──────────────────────────
 # `vars`, `kv_namespaces` and `routes` are NOT inherited from the top level, so
 # each is redeclared here. The explicit `name` keeps the deployed Worker named
-# `previews-site-server` (otherwise wrangler appends `-production`).
+# `hostleaf-site-server` (otherwise wrangler appends `-production`).
 [env.production]
-name = "previews-site-server"
+name = "hostleaf-site-server"
 
 [env.production.vars]
-PREVIEWS_DOMAIN = "previews.hostleaf.cloud"
+HOSTLEAF_DOMAIN = "hostleaf.cloud"
 STORAGE_REGION = "auto"
 
 [[env.production.kv_namespaces]]
@@ -63,8 +63,8 @@ binding = "RESOLVER_CACHE"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # The wildcard route is attached to the production zone. Every hosted site
-# (`<id>.previews.hostleaf.cloud`) flows through this Worker; the apex
-# `previews.hostleaf.cloud` (the dashboard) is NOT matched by `*.previews`.
+# (`<id>.hostleaf.cloud`) flows through this Worker; the apex
+# `hostleaf.cloud` (the dashboard) is NOT matched by the single-label wildcard.
 [[env.production.routes]]
-pattern = "*.previews.hostleaf.cloud/*"
+pattern = "*.hostleaf.cloud/*"
 zone_name = "hostleaf.cloud"

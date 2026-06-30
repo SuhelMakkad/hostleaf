@@ -34,7 +34,7 @@ export type Visibility = (typeof VISIBILITIES)[number];
  * hosted files never move.
  *
  * `subdomain` is the user-facing DNS label the site is served at
- * (`https://<subdomain>.previews.hostleaf.cloud`). It is decoupled from `id`:
+ * (`https://<subdomain>.hostleaf.cloud`). It is decoupled from `id`:
  * users may choose it at creation (or get a random one) and rename it later
  * without touching storage. The site-server resolves `subdomain -> id` to
  * locate files. See PRD §6.

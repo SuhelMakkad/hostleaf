@@ -1,7 +1,7 @@
 {
-  "name": "previews",
+  "name": "hostleaf",
   "version": "1.0.0",
-  "description": "Internal static-site hosting (Previews).",
+  "description": "Internal static-site hosting (Hostleaf).",
   "private": true,
   "scripts": {
     "infra:up": "docker compose up -d --wait",

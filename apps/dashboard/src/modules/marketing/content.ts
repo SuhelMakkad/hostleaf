@@ -2,9 +2,10 @@
 // both server and client components. Pricing lives in pricing-features.ts.
 import type { LucideIcon } from 'lucide-react';
 import { Globe, Lock, PencilLine, Share2, Upload, Zap } from 'lucide-react';
+import { BRAND_NAME } from '@/constants/brand';
 
-export const BRAND_NAME = 'Hostleaf';
-export const SITE_HOST = 'previews.hostleaf.cloud';
+export { BRAND_NAME };
+export const SITE_HOST = 'hostleaf.cloud';
 
 export const hero = {
   eyebrow: 'Static hosting for internal teams',

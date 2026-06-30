@@ -7,8 +7,7 @@ import { env } from '@/utils/env';
  * site-server resolves it back to the project's immutable storage prefix.
  *
  *   - local:      http://<subdomain>.localhost:8787
- *   - staging:    https://<subdomain>.previews-staging.hostleaf.cloud
- *   - production: https://<subdomain>.previews.hostleaf.cloud
+ *   - production: https://<subdomain>.hostleaf.cloud
  *
  * `*.localhost` resolves to 127.0.0.1 in modern browsers with zero setup, so
  * the same subdomain model works locally against the site-server Worker.

@@ -17,13 +17,13 @@ export interface Env {
   STORAGE_SECRET_ACCESS_KEY: string;
   STORAGE_REGION?: string;
 
-  /** When set, accepted hosts are constrained to `<label>.<PREVIEWS_DOMAIN>`. */
-  PREVIEWS_DOMAIN?: string;
+  /** When set, accepted hosts are constrained to `<label>.<HOSTLEAF_DOMAIN>`. */
+  HOSTLEAF_DOMAIN?: string;
 
   /** HMAC secret verifying per-site access tokens. Empty disables enforcement. */
-  PREVIEWS_ACCESS_SECRET?: string;
+  HOSTLEAF_ACCESS_SECRET?: string;
   /** Dashboard origin unauthenticated viewers are bounced to for the handshake. */
-  PREVIEWS_DASHBOARD_URL?: string;
+  HOSTLEAF_DASHBOARD_URL?: string;
   /** Bearer token guarding the cache-purge endpoint. Empty disables the route. */
-  PREVIEWS_PURGE_TOKEN?: string;
+  HOSTLEAF_PURGE_TOKEN?: string;
 }
