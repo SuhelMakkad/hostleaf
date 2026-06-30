@@ -4,10 +4,10 @@
 > HTML (single or multiple files) and get a shareable URL
 > `https://<uuid>.previews.hostleaf.cloud` that renders their site.
 >
-> **Hosting note (updated):** the platform now runs on a Cloudflare + Railway + Neon stack rather
+> **Hosting note (updated):** the platform now runs on a Cloudflare + Vercel + Neon stack rather
 > than GCP/Kubernetes. Object storage is **Cloudflare R2** (S3-compatible); the serving layer is a
-> **Cloudflare Worker** on `*.previews.hostleaf.cloud`; the dashboard runs as a container on
-> **Railway**; metadata is **Neon** Postgres. Sections below that describe GCS/Workload Identity,
+> **Cloudflare Worker** on `*.previews.hostleaf.cloud`; the dashboard runs on
+> **Vercel**; metadata is **Neon** Postgres. Sections below that describe GCS/Workload Identity,
 > the Go service, or Helm/ArgoCD reflect the original design — see §3/§5/§9 for the current shape.
 
 ## 1. Goal & constraints
@@ -16,7 +16,7 @@
   `https://<uuid>.previews.hostleaf.cloud` that renders their site.
 - **Static files only** — no per-project server runtimes. The only long-lived backend is the platform itself.
 - Serving layer is a **Cloudflare Worker** streaming from R2.
-- Control plane is a **Next.js app** (frontend + backend/API routes), hosted on Railway.
+- Control plane is a **Next.js app** (frontend + backend/API routes), hosted on Vercel.
 - Codebase is a **pnpm monorepo** with both apps under `apps/`.
 
 ### Repository layout (pnpm monorepo)
@@ -29,7 +29,7 @@
 ├── apps/
 │   ├── dashboard/               # Next.js (frontend + backend/API routes) — control plane
 │   │   ├── package.json
-│   │   └── Dockerfile           # deployed to Railway
+│   │   └── Dockerfile           # container image (Docker build)
 │   └── site-server/             # Cloudflare Worker — serves hosted static sites from R2
 │       ├── package.json
 │       ├── wrangler.toml
@@ -56,7 +56,7 @@ apps/site-server (Cloudflare Worker)
 Cloudflare R2  s3://previews/<uuid>/<path>
    ▲  writes via presigned PUT (browser → R2) and server ops (rename/delete)
    │
-apps/dashboard (Next.js on Railway, auth-gated)  ── metadata in Neon Postgres
+apps/dashboard (Next.js on Vercel, auth-gated)  ── metadata in Neon Postgres
 ```
 
 Everything that scales per-project lives in **R2 object prefixes**, not in the platform. The
@@ -88,9 +88,8 @@ logging of sensitive URL data.
 ## 6. Component 2 — `dashboard` (control plane)
 
 A **Next.js app** at `apps/dashboard` handling both frontend (UI) and backend (API routes /
-route handlers), deployed as a container on **Railway** at the fixed host
-`previews.hostleaf.cloud`. Built from `apps/dashboard/Dockerfile` (Node, `next build` standalone
-output).
+route handlers), deployed on **Vercel** at the fixed host
+`previews.hostleaf.cloud`.
 
 Features:
 
@@ -126,16 +125,16 @@ This is "one managed service you own" — not arbitrary user server hosting.
 - **Upload validation**: type/size/count limits, path-traversal protection, presigned URLs pin
   content-type and length so a client can't smuggle a different type or oversize body.
 - No secrets in repo; R2 via API tokens, Neon via connection string, Worker secrets via
-  `wrangler secret` / Railway env — never committed.
+  `wrangler secret` / Vercel env — never committed.
 
 ## 9. Rollout phases
 
 1. **`apps/site-server`** (Cloudflare Worker): deploy with `wrangler` on the route
    `*.previews.hostleaf.cloud/*`; create the R2 bucket + KV namespace; set secrets. Validate by
    seeding a test prefix and hitting `test.previews.hostleaf.cloud`.
-2. **`apps/dashboard`** (Railway): Next.js UI + API + presigned uploads + Neon schema; wire auth;
+2. **`apps/dashboard`** (Vercel): Next.js UI + API + presigned uploads + Neon schema; wire auth;
    attach the custom domain `previews.hostleaf.cloud`.
-3. **Cloudflare/DNS**: wildcard `*.previews` → Worker; apex `previews` → Railway; R2 + KV provisioned.
+3. **Cloudflare/DNS**: wildcard `*.previews` → Worker; apex `previews` → Vercel; R2 + KV provisioned.
 4. **Pilot** with the PM/design team; add TTL/quotas/cleanup as needed.
 
 ## 10. Open questions

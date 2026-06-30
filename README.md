@@ -9,14 +9,14 @@ Two apps in a pnpm monorepo:
 
 - **`apps/dashboard`** — Next.js control plane (UI + API). Mints projects,
   issues presigned upload URLs to Cloudflare R2, lists/deletes files. Metadata in
-  Postgres (Neon in production). Hosted on Railway.
+  Postgres (Neon in production). Hosted on Vercel.
 - **`apps/site-server`** — a Cloudflare Worker that streams the hosted sites from
   R2, one project per `<id>` subdomain, on `*.previews.hostleaf.cloud`.
 
 ## Architecture
 
 ```text
-Browser ─► previews.hostleaf.cloud ──────────► Railway: dashboard (Next.js)
+Browser ─► previews.hostleaf.cloud ──────────► Vercel: dashboard (Next.js)
         │                                          │  S3 client ──► R2 (writes / presign)
         │                                          └─ node-postgres ──► Neon
         └─► *.previews.hostleaf.cloud ─► Worker ─► site-server (R2 reads, access tokens,
@@ -107,10 +107,10 @@ production. The Worker reads the first Host label as the subdomain.
 - **Cloudflare:** create the R2 bucket and a KV namespace, paste the KV id into
   `apps/site-server/wrangler.toml`, set the Worker secrets (`wrangler secret put …`),
   and `pnpm site-server:deploy`. The route `*.previews.hostleaf.cloud/*` is in
-  `wrangler.toml`; point `previews.hostleaf.cloud` DNS at Railway.
-- **Railway:** deploy `apps/dashboard` from its Dockerfile (`BUILD_COMMAND=build:production`),
-  set the runtime env (Neon `DATABASE_URL`, R2 `STORAGE_*`, `APP_URL`, secrets),
-  and attach the custom domain `previews.hostleaf.cloud`.
+  `wrangler.toml`; point `previews.hostleaf.cloud` at Vercel.
+- **Vercel:** deploy `apps/dashboard` as a Next.js project (root directory
+  `apps/dashboard`), set the runtime env (Neon `DATABASE_URL`, R2 `STORAGE_*`,
+  `APP_URL`, secrets), and attach the custom domain `previews.hostleaf.cloud`.
 - **Neon:** create the project, run `pnpm db:migrate` against the pooled URL.
 
 The `PREVIEWS_ACCESS_SECRET`/`PREVIEWS_PURGE_TOKEN` on the Worker must equal the

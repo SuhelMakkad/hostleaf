@@ -73,7 +73,7 @@ export const env = createEnv({
     // Tier subscriptions (Free/Standard/Pro). All optional so environments
     // without billing configured still boot — the billing router/webhook throw a
     // clear error if invoked while unset, and plan resolution falls back to Free.
-    // Secret API key, starts with `sk_`. Injected at runtime (Vault/Railway).
+    // Secret API key, starts with `sk_`. Injected at runtime (Vault/Vercel).
     STRIPE_SECRET_KEY: z.string().startsWith('sk_').optional(),
     // Webhook signing secret from `stripe listen` / the dashboard, starts `whsec_`.
     STRIPE_WEBHOOK_SECRET: z.string().startsWith('whsec_').optional(),
