@@ -2,7 +2,7 @@ import type { AuthInfo } from '@modelcontextprotocol/sdk/server/auth/types.js';
 import { withMcpAuth } from 'mcp-handler';
 import { authContextFromBearer } from '@/server/mcp/auth';
 import { mcpHandler } from '@/server/mcp/server';
-import { env } from 'process';
+import { env } from '@/utils/env';
 
 // Tool handlers reach the feature layer (S3 client, Postgres, server-only
 // modules), so this route must run on Node, never the edge runtime.

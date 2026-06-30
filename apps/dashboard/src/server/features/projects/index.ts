@@ -496,10 +496,10 @@ export const saveProjectFile = async (input: {
 
 /**
  * Write a single file's bytes into a project, decoding `content` from UTF-8 text
- * or base64. The agent-facing counterpart to {@link saveProjectFile}: it accepts
- * binary payloads and, unlike `saveProjectFile`, enforces the tier's per-file
- * size and total-storage gates (an AI agent's primary, potentially-large write
- * path). Path safety, extension allow-list, and content-type are handled by
+ * or base64. A convenience write path for small/single files the caller already
+ * holds in memory; bulk or large uploads should use {@link createProjectUploadUrls}
+ * (direct-to-store) instead. Enforces the tier's per-file size and total-storage
+ * gates; path safety, extension allow-list, and content-type are handled by
  * {@link uploadFiles}.
  */
 export const uploadProjectFile = async (input: {
@@ -515,7 +515,7 @@ export const uploadProjectFile = async (input: {
 
   // Gate: per-file size for the tier, then total storage headroom (existing
   // usage across the owner's projects plus this file). Mirrors the presigned
-  // path's gates so the inline-upload tool can't bypass them.
+  // path's gates so this write can't bypass them.
   assertFileSizeAllowed(data.byteLength, input.limits);
   const ownedIds = await projectIdsOwnedBy(input.actor);
   const used = await usageForProjects(ownedIds);

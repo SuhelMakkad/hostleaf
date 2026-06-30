@@ -8,12 +8,14 @@ import {
   addProjectShare,
   checkSubdomain,
   createProject,
+  createProjectUploadUrls,
   deleteProject,
   deleteProjectFile,
   getProjectById,
   listProjectFiles,
   listProjects,
   listProjectShares,
+  purgeProjectUploads,
   readProjectFile,
   removeProjectShare,
   renameProjectFile,
@@ -28,8 +30,10 @@ import {
   fileContentSchema,
   filePathSchema,
   optionalSubdomainSchema,
+  presignFilesSchema,
   projectIdSchema,
   projectNameSchema,
+  purgePathsSchema,
   shareEmailSchema,
   subdomainSchema,
   visibilitySchema,
@@ -353,12 +357,62 @@ export const mcpHandler = createMcpHandler(
     );
 
     server.registerTool(
+      'create_upload_urls',
+      {
+        title: 'Create upload URLs',
+        description:
+          'Get presigned PUT URLs to upload files directly to storage — the way to add or ' +
+          'replace site files (HTML/CSS/JS/images/fonts/…). Workflow: (1) call this with each ' +
+          "file's path and exact byte size (a folder is just many files; expand any .zip into " +
+          'individual files first — zips are not uploaded as-is); (2) for each returned entry, ' +
+          'HTTP PUT the raw bytes to its `url` with header `Content-Type: <contentType>` and a ' +
+          'body of exactly the declared size (Content-Length is pinned into the signature); ' +
+          '(3) call purge_uploads with the same paths so the new content is served immediately. ' +
+          'Max 500 files per call; per-file size and total-storage limits apply to your plan.',
+        inputSchema: { id: projectIdSchema, files: presignFilesSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor, limits } = ctxOf(extra);
+          return ok(
+            await createProjectUploadUrls({ id: input.id, files: input.files, actor, limits })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'purge_uploads',
+      {
+        title: 'Purge uploads',
+        description:
+          'Invalidate the edge cache for paths you just uploaded via create_upload_urls, so the ' +
+          'new content is served immediately instead of after the cache TTL. Call this once your ' +
+          'PUTs complete.',
+        inputSchema: { id: projectIdSchema, paths: purgePathsSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await purgeProjectUploads({ id: input.id, paths: input.paths, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
       'upload_file',
       {
         title: 'Upload file',
         description:
-          'Upload a single file (text or binary) into a project. Use encoding "base64" for ' +
-          'binary assets (images, fonts, …) and "utf8" for text. Counts against your storage quota.',
+          'Upload a single file (text or binary) into a project in one call — use encoding ' +
+          '"base64" for binary assets (images, fonts, …) and "utf8" for text. Counts against ' +
+          'your storage quota. PREFER create_upload_urls instead: it uploads directly to storage ' +
+          '(no size limit from passing bytes through this call) and handles folders/many files. ' +
+          'Reach for this only for a quick one-off small file you already have in hand.',
         inputSchema: {
           id: projectIdSchema,
           path: filePathSchema,
