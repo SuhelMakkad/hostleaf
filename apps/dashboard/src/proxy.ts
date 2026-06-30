@@ -11,7 +11,10 @@ import { routes } from '@/constants/routes';
  * the matcher so XHR/tRPC calls get real JSON errors and the callback can set
  * the session before any gate runs.
  */
-const PUBLIC_ROUTES: string[] = [routes.login, routes.signup];
+const AUTH_ROUTES: string[] = [routes.login, routes.signup];
+// Publicly reachable marketing pages: the landing gallery + the four variants.
+const MARKETING_ROUTES: string[] = [routes.landing, '/1', '/2', '/3', '/4'];
+const PUBLIC_ROUTES: string[] = [...AUTH_ROUTES, ...MARKETING_ROUTES];
 
 // Host-only sealed-session cookie set by the WorkOS auth module
 // (src/server/auth). Kept in sync by name — the edge runtime can't import the
@@ -20,17 +23,18 @@ const SESSION_COOKIE = 'wos-session';
 
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  const isPublic = PUBLIC_ROUTES.includes(pathname);
   const hasSession = req.cookies.has(SESSION_COOKIE);
 
-  // Signed-in users have no business on the auth pages.
-  if (isPublic && hasSession) {
+  // Signed-in users have no business on the auth pages or the marketing root —
+  // send them to the dashboard.
+  const redirectsAuthedAway = AUTH_ROUTES.includes(pathname) || pathname === routes.landing;
+  if (hasSession && redirectsAuthedAway) {
     const url = req.nextUrl.clone();
     url.pathname = routes.home;
     return NextResponse.redirect(url);
   }
 
-  if (isPublic || hasSession) {
+  if (PUBLIC_ROUTES.includes(pathname) || hasSession) {
     return NextResponse.next();
   }
 
