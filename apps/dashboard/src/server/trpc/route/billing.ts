@@ -7,6 +7,7 @@ import { subscriptions } from '@/server/db/schema';
 import { BILLING_CATALOG, findPrice } from '@/server/features/billing/catalog';
 import { getOrCreateStripeCustomer } from '@/server/features/billing/customer';
 import { isBillingEnabled, stripe } from '@/server/features/billing/stripe';
+import { getOwnerUsage } from '@/server/features/projects';
 import { env } from '@/utils/env';
 import { createTRPCRouter, userProcedure } from '../init';
 
@@ -36,6 +37,12 @@ export const billingRouter = createTRPCRouter({
     };
   }),
 
+  // The signed-in user's current consumption (projects owned, bytes stored) for
+  // the Usage page. The client pairs these with the plan limits from `usePlan`.
+  getUsage: userProcedure.query(({ ctx }) =>
+    getOwnerUsage({ id: ctx.userId, email: ctx.user.email })
+  ),
+
   // Create a hosted Checkout Session for a (plan, cadence) and return its URL.
   createCheckoutSession: userProcedure
     .input(z.object({ plan: paidPlanSchema, cadence: cadenceSchema }))
@@ -64,7 +71,10 @@ export const billingRouter = createTRPCRouter({
       });
 
       if (!session.url) {
-        throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Could not start checkout.' });
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Could not start checkout.',
+        });
       }
       return { url: session.url };
     }),

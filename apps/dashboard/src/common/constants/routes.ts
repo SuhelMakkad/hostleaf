@@ -5,6 +5,7 @@ export const routes = {
   signup: '/signup',
   profile: '/profile',
   billing: '/billing',
+  usage: '/usage',
   labels: '/labels',
   admin: '/admin',
   adminUsers: '/admin/users',

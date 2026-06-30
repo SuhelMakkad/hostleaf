@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { Avatar, AvatarFallback, AvatarImage } from '@workspace/ui/components/avatar';
 import { Button } from '@workspace/ui/components/button';
 import {
@@ -10,7 +11,6 @@ import {
   CardTitle,
 } from '@workspace/ui/components/card';
 import { Loader2, LogOut } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { useTRPC } from '@/components/providers/trpc';
 import { signOutAction } from '@/modules/auth/actions';
 import { initials } from '@/utils/initials';

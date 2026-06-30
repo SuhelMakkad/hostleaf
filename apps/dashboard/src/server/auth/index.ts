@@ -143,7 +143,12 @@ export async function getSession(): Promise<Session | null> {
     cookiePassword: env.WORKOS_COOKIE_PASSWORD,
   });
 
-  const result = await session.authenticate();
+  const result = await session.authenticate().catch(() => null);
+  if (!result) {
+    await signOutSession();
+    return null;
+  }
+
   if (result.authenticated) {
     if (userIsSuspended(result.user)) return clearAndReject(cookieStore);
     return toSession(result.user);

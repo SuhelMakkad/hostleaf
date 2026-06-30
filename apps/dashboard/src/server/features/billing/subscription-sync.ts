@@ -8,10 +8,7 @@ import { stripe } from './stripe';
 
 // Stripe statuses that grant the paid tier. Anything else (canceled, unpaid,
 // past_due, incomplete, …) reverts the user to Free.
-const PAID_STATUSES: ReadonlySet<Stripe.Subscription.Status> = new Set([
-  'active',
-  'trialing',
-]);
+const PAID_STATUSES: ReadonlySet<Stripe.Subscription.Status> = new Set(['active', 'trialing']);
 
 /** Resolve the billing email from subscription, falling back to the customer. */
 const resolveEmail = async (subscription: Stripe.Subscription): Promise<string | null> => {
@@ -19,9 +16,7 @@ const resolveEmail = async (subscription: Stripe.Subscription): Promise<string |
   if (fromSub) return fromSub.trim().toLowerCase();
 
   const customerId =
-    typeof subscription.customer === 'string'
-      ? subscription.customer
-      : subscription.customer.id;
+    typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
   const customer = await stripe().customers.retrieve(customerId);
   if (customer.deleted) return null;
   const email = customer.metadata?.email ?? customer.email;
@@ -47,9 +42,7 @@ const periodEndOf = (subscription: Stripe.Subscription): Date | null => {
  * completion), and tolerant of out-of-order webhook delivery since it always
  * reflects the subscription's current state.
  */
-export const syncSubscriptionToEmail = async (
-  subscription: Stripe.Subscription
-): Promise<void> => {
+export const syncSubscriptionToEmail = async (subscription: Stripe.Subscription): Promise<void> => {
   const email = await resolveEmail(subscription);
   if (!email) {
     console.error('[billing] could not resolve email for subscription', subscription.id);
@@ -61,9 +54,7 @@ export const syncSubscriptionToEmail = async (
   const planSlug: PlanSlug = (isPaid && priceId && PRICE_TO_PLAN.get(priceId)) || 'free';
 
   const customerId =
-    typeof subscription.customer === 'string'
-      ? subscription.customer
-      : subscription.customer.id;
+    typeof subscription.customer === 'string' ? subscription.customer : subscription.customer.id;
 
   const values = {
     email,

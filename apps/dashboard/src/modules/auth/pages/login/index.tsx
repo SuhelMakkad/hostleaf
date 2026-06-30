@@ -12,9 +12,7 @@ export function LoginPage({ error }: { error?: string }) {
     <section className="w-full max-w-sm">
       <header className="flex flex-col text-center">
         <h1 className="text-lg font-semibold">Welcome to Previews</h1>
-        <p className="text-sm text-muted-foreground">
-          Sign in with Google or GitHub to continue.
-        </p>
+        <p className="text-sm text-muted-foreground">Sign in with Google or GitHub to continue.</p>
       </header>
       <div className="mt-6">
         {message && (

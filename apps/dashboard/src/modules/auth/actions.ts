@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { routes } from '@/constants/routes';
-import { type AuthProvider, getAuthorizationUrl, signOutSession } from '@/server/auth';
+import { getAuthorizationUrl, signOutSession, type AuthProvider } from '@/server/auth';
 
 // Only honor same-site, path-relative `next` targets so sign-in can't be turned
 // into an open redirect. Rejects absolute URLs and protocol-relative `//host`.

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_FILE_BYTES, MAX_UPLOAD_FILES } from '@/lib/storage';
+import { ADMIN_PERMISSION } from '@/server/auth';
 import { VISIBILITIES } from '@/server/db/schema';
 import {
   addProjectShare,
@@ -21,7 +22,6 @@ import {
   updateEmoji,
   updateSubdomain,
 } from '@/server/features/projects';
-import { ADMIN_PERMISSION } from '@/server/auth';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
 import { createTRPCRouter, userProcedure } from '../init';
 

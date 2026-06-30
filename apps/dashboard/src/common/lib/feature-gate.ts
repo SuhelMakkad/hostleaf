@@ -5,7 +5,12 @@
 // server-only imports so it is safe in the browser bundle.
 import type { PlanSlug } from '@/lib/plan-limits';
 
-export type FeatureKey = 'projects' | 'max_file_size' | 'total_storage' | 'visibility' | 'subdomain';
+export type FeatureKey =
+  | 'projects'
+  | 'max_file_size'
+  | 'total_storage'
+  | 'visibility'
+  | 'subdomain';
 
 export type FeatureGateCause = {
   kind: 'FEATURE_GATE';

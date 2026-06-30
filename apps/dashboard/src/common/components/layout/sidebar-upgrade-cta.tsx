@@ -8,8 +8,8 @@ import {
 } from '@workspace/ui/components/sidebar';
 import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
-import { routes } from '@/constants/routes';
 import { usePlan } from '@/hooks/use-plan';
+import { routes } from '@/constants/routes';
 
 /**
  * Upsell shown in the sidebar footer to Free users only. Hidden for paid plans
@@ -30,7 +30,6 @@ export function SidebarUpgradeCta() {
           render={<Link href={routes.billing} />}
           tooltip="Upgrade your plan"
           onClick={() => setOpenMobile(false)}
-          className="bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
         >
           <Sparkles />
           <span>Upgrade plan</span>

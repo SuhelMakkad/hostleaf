@@ -18,9 +18,9 @@ import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
-import { usePlan } from '@/hooks/use-plan';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
@@ -165,10 +165,7 @@ export function NewProjectDialog({ className }: { className?: string }) {
                 }}
               />
             ) : (
-              <SubdomainUpgradeNotice
-                onNavigate={() => setOpen(false)}
-                context="create"
-              />
+              <SubdomainUpgradeNotice onNavigate={() => setOpen(false)} context="create" />
             )}
           </div>
 

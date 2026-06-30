@@ -13,8 +13,8 @@ import {
 } from '@workspace/ui/components/dialog';
 import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
-import { useTRPC } from '@/components/providers/trpc';
 import { usePlan } from '@/hooks/use-plan';
+import { useTRPC } from '@/components/providers/trpc';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
 import { useSubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';

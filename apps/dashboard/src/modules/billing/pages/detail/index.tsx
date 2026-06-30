@@ -15,14 +15,9 @@ import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTRPC } from '@/components/providers/trpc';
-import { cn } from '@/utils/cn';
 import { PLAN_LABELS, PLAN_SLUGS, type PlanSlug } from '@/lib/plan-limits';
-import {
-  PLAN_PRICING,
-  PLAN_TAGLINE,
-  planFeatures,
-  type PaidPlan,
-} from '@/lib/pricing-features';
+import { PLAN_PRICING, PLAN_TAGLINE, planFeatures, type PaidPlan } from '@/lib/pricing-features';
+import { cn } from '@/utils/cn';
 
 type Cadence = 'monthly' | 'annual';
 
@@ -86,7 +81,7 @@ export function BillingPage() {
         <div>
           <h1 className="text-xl font-semibold">Billing</h1>
           <p className="text-sm text-muted-foreground">
-            You’re on the <span className="font-medium">{PLAN_LABELS[currentPlan]}</span> plan.
+            You&rsquo;re on the <span className="font-medium">{PLAN_LABELS[currentPlan]}</span> plan.
             {data.currentPeriodEnd && onPaidPlan
               ? ` Renews ${new Date(data.currentPeriodEnd).toLocaleDateString()}.`
               : ''}
@@ -133,15 +128,11 @@ export function BillingPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {PLAN_SLUGS.map((slug) => {
           const isCurrent = slug === currentPlan;
-          const price =
-            slug === 'free' ? 0 : PLAN_PRICING[slug][cadence];
+          const price = slug === 'free' ? 0 : PLAN_PRICING[slug][cadence];
           const cadenceLabel = slug === 'free' ? '' : cadence === 'monthly' ? '/mo' : '/yr';
 
           return (
-            <Card
-              key={slug}
-              className={cn(isCurrent && 'border-accent ring-1 ring-accent/30')}
-            >
+            <Card key={slug} className={cn(isCurrent && 'border-accent ring-1 ring-accent/30')}>
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">{PLAN_LABELS[slug]}</CardTitle>
@@ -170,9 +161,7 @@ export function BillingPage() {
                     priceConfigured={slug !== 'free' && priceConfigured(slug)}
                     billingEnabled={data.billingEnabled}
                     redirecting={redirecting}
-                    onUpgrade={() =>
-                      isPaidPlan(slug) && checkout.mutate({ plan: slug, cadence })
-                    }
+                    onUpgrade={() => isPaidPlan(slug) && checkout.mutate({ plan: slug, cadence })}
                     onManage={() => portal.mutate()}
                   />
                 </div>

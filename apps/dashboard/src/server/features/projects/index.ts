@@ -17,14 +17,6 @@ import {
 } from '@/lib/storage';
 import { db } from '@/server/db';
 import {
-  assertCanChooseSubdomain,
-  assertCanRenameSubdomain,
-  assertFileSizeAllowed,
-  assertProjectCount,
-  assertStorageHeadroom,
-  assertVisibilityAllowed,
-} from '@/server/features/billing/gate';
-import {
   labels,
   projectLabels,
   projects,
@@ -34,6 +26,14 @@ import {
   type ProjectShare,
   type Visibility,
 } from '@/server/db/schema';
+import {
+  assertCanChooseSubdomain,
+  assertCanRenameSubdomain,
+  assertFileSizeAllowed,
+  assertProjectCount,
+  assertStorageHeadroom,
+  assertVisibilityAllowed,
+} from '@/server/features/billing/gate';
 import { generateProjectId } from '@/utils/project-id';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
 
@@ -65,6 +65,20 @@ const countProjectsOwnedBy = async (r: Requester): Promise<number> => {
 const projectIdsOwnedBy = async (r: Requester): Promise<string[]> => {
   const rows = await db.select({ id: projects.id }).from(projects).where(ownedBy(r));
   return rows.map((row) => row.id);
+};
+
+export type OwnerUsage = { projectCount: number; storageBytes: number };
+
+/**
+ * The requester's current consumption — projects owned and total bytes stored
+ * across them — for the Usage page. Storage is summed by listing each project's
+ * object prefix (see `usageForProjects`): O(projects) LIST calls, fine at the
+ * current scale. The same numbers the per-tier gates check against.
+ */
+export const getOwnerUsage = async (requester: Requester): Promise<OwnerUsage> => {
+  const ids = await projectIdsOwnedBy(requester);
+  const storageBytes = await usageForProjects(ids);
+  return { projectCount: ids.length, storageBytes };
 };
 
 // Postgres unique_violation. Surfaced when two projects race for the same

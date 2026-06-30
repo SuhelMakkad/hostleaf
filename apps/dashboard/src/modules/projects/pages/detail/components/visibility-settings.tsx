@@ -16,10 +16,10 @@ import { Globe, Lock, Sparkles, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import Link from 'next/link';
-import { routes } from '@/constants/routes';
-import { useTRPC } from '@/components/providers/trpc';
 import { usePlan } from '@/hooks/use-plan';
-import { type PlanLimits, PLAN_LABELS, minimumPlanFor } from '@/lib/plan-limits';
+import { useTRPC } from '@/components/providers/trpc';
+import { routes } from '@/constants/routes';
+import { minimumPlanFor, PLAN_LABELS, type PlanLimits } from '@/lib/plan-limits';
 import type { Visibility } from '@/server/db/schema';
 
 const OPTIONS: {
@@ -126,10 +126,7 @@ export function VisibilitySettings({
             .map((o) => `${o.label} needs ${PLAN_LABELS[minimumPlanFor(o.allowed)]}`)
             .join(' · ')}
           .
-          <Link
-            href={routes.billing}
-            className="font-medium underline-offset-2 hover:underline"
-          >
+          <Link href={routes.billing} className="font-medium underline-offset-2 hover:underline">
             View plans
           </Link>
         </p>

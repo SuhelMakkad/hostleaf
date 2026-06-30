@@ -32,7 +32,7 @@ session and `adminProcedure` rejects without the `admin` permission.
 - **Session:** a host-only **sealed-session cookie** (`wos-session`, keyed by
   `WORKOS_COOKIE_PASSWORD`), verified server-side on every request and transparently
   refreshed when the access token expires. The edge proxy only checks cookie
-  *presence* (optimistic); the authoritative check is server-side.
+  _presence_ (optimistic); the authoritative check is server-side.
 - **Admin:** `getSession()` reads the user's metadata `role` (falling back to the
   `ADMIN_EMAILS` bootstrap list) and grants a synthetic `admin` permission, so the
   permission-based guard stays the single check downstream. No org memberships.
@@ -45,15 +45,15 @@ session and `adminProcedure` rejects without the `admin` permission.
 
 ## 2. Code map
 
-| Concern               | File                                              |
-| --------------------- | ------------------------------------------------- |
-| WorkOS client/session | `src/server/auth/index.ts`                        |
-| OAuth callback        | `src/app/auth/callback/route.ts`                  |
-| Sign-in/out actions   | `src/modules/auth/actions.ts`                     |
-| Social buttons (UI)   | `src/modules/auth/components/social-buttons.tsx`  |
-| tRPC context + guards | `src/server/trpc/init.ts`                         |
-| Edge gate             | `src/proxy.ts`                                     |
-| Per-site handshake    | `src/app/access/route.ts` + `.../site-access.ts`  |
+| Concern               | File                                             |
+| --------------------- | ------------------------------------------------ |
+| WorkOS client/session | `src/server/auth/index.ts`                       |
+| OAuth callback        | `src/app/auth/callback/route.ts`                 |
+| Sign-in/out actions   | `src/modules/auth/actions.ts`                    |
+| Social buttons (UI)   | `src/modules/auth/components/social-buttons.tsx` |
+| tRPC context + guards | `src/server/trpc/init.ts`                        |
+| Edge gate             | `src/proxy.ts`                                   |
+| Per-site handshake    | `src/app/access/route.ts` + `.../site-access.ts` |
 
 ### Sign-in flow
 

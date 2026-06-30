@@ -11,8 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from '@workspace/ui/components/table';
-import { PLAN_LABELS } from '@/lib/plan-limits';
 import { useTRPC } from '@/components/providers/trpc';
+import { PLAN_LABELS } from '@/lib/plan-limits';
 import { UserActions } from './components/user-actions';
 
 /** Stripe statuses that mean the subscription isn't cleanly active — surfaced as
@@ -79,16 +79,14 @@ export function AdminUsersPage() {
                   ) : (
                     <Badge>{PLAN_LABELS[user.plan]}</Badge>
                   )}
-                  {user.subscriptionStatus &&
-                    PROBLEM_STATUSES.has(user.subscriptionStatus) && (
-                      <div className="mt-0.5 text-xs text-destructive">
-                        {user.subscriptionStatus.replace(/_/g, ' ')}
-                      </div>
-                    )}
-                  {user.plan !== 'free' &&
-                    user.subscriptionStatus === 'trialing' && (
-                      <div className="mt-0.5 text-xs text-muted-foreground">Trialing</div>
-                    )}
+                  {user.subscriptionStatus && PROBLEM_STATUSES.has(user.subscriptionStatus) && (
+                    <div className="mt-0.5 text-xs text-destructive">
+                      {user.subscriptionStatus.replace(/_/g, ' ')}
+                    </div>
+                  )}
+                  {user.plan !== 'free' && user.subscriptionStatus === 'trialing' && (
+                    <div className="mt-0.5 text-xs text-muted-foreground">Trialing</div>
+                  )}
                   {user.plan !== 'free' && user.currentPeriodEnd && (
                     <div className="mt-0.5 text-xs text-muted-foreground">
                       Renews {new Date(user.currentPeriodEnd).toLocaleDateString()}
