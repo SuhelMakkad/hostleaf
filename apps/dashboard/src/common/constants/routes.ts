@@ -1,6 +1,7 @@
 /** Centralized app routes so links/active-state matching share one source. */
 export const routes = {
-  home: '/',
+  home: '/projects',
+  landing: '/',
   login: '/login',
   signup: '/signup',
   profile: '/profile',
