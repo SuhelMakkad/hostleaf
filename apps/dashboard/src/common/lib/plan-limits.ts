@@ -41,7 +41,7 @@ export const PLAN_LIMITS: Record<PlanSlug, PlanLimits> = {
   free: {
     projects: 3,
     maxFileSizeBytes: 5 * MB,
-    totalStorageBytes: 100 * MB,
+    totalStorageBytes: 10 * MB,
     allowPrivateVisibility: false,
     allowSharedVisibility: false,
     canChooseSubdomain: false,
