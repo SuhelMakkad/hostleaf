@@ -38,6 +38,7 @@ import {
   subdomainSchema,
   visibilitySchema,
 } from '@/server/features/projects/schemas';
+import { siteUrl } from '@/utils/site-url';
 import type { McpAuthContext } from './auth';
 import { toMcpError } from './errors';
 
@@ -64,6 +65,12 @@ function ok(data: unknown): CallToolResult {
   return { content: [{ type: 'text', text }] };
 }
 
+/** Attach the public hosted `url` to a project so agents don't have to assemble
+ * `<subdomain>.<host>` themselves. */
+function withSiteUrl<T extends { subdomain: string }>(project: T): T & { url: string } {
+  return { ...project, url: siteUrl(project.subdomain) };
+}
+
 // Upload content is a string (UTF-8 or base64); cap generously above the byte
 // ceiling since base64 inflates ~33% — the decoded-byte gates are authoritative.
 const uploadContentSchema = z.string().max(MAX_FILE_BYTES * 2);
@@ -76,7 +83,9 @@ export const mcpHandler = createMcpHandler(
       'list_projects',
       {
         title: 'List projects',
-        description: 'List the projects you own, optionally filtered by search text or label id.',
+        description:
+          'List the projects you own, optionally filtered by search text or label id. ' +
+          'Each project includes its public hosted `url`.',
         inputSchema: {
           search: z.string().optional(),
           label: z.string().optional(),
@@ -90,7 +99,7 @@ export const mcpHandler = createMcpHandler(
             label: input.label,
             requester: { id: actor.id, email: actor.email },
           });
-          return ok(result);
+          return ok({ items: result.items.map(withSiteUrl) });
         } catch (err) {
           return toMcpError(err);
         }
@@ -101,13 +110,16 @@ export const mcpHandler = createMcpHandler(
       'get_project',
       {
         title: 'Get project',
-        description: 'Fetch a single project (with its labels) by id. Returns null if not found.',
+        description:
+          'Fetch a single project (with its labels and public hosted `url`) by id. ' +
+          'Returns null if not found.',
         inputSchema: { id: projectIdSchema },
       },
       async (input, extra) => {
         try {
           const { actor } = ctxOf(extra);
-          return ok(await getProjectById({ id: input.id, actor }));
+          const project = await getProjectById({ id: input.id, actor });
+          return ok(project ? withSiteUrl(project) : null);
         } catch (err) {
           return toMcpError(err);
         }
@@ -138,6 +150,7 @@ export const mcpHandler = createMcpHandler(
         description:
           'Create a new project owned by you. A custom subdomain requires a paid plan; ' +
           'otherwise the project gets an auto-generated URL. ' +
+          'The response includes the public hosted `url` where the site is served. ' +
           "If the user doesn't specify an emoji, pick a single fitting one yourself from the " +
           "project's name/purpose and pass it as `emoji` — unless the user explicitly asks for " +
           'no emoji, in which case omit it.',
@@ -158,15 +171,14 @@ export const mcpHandler = createMcpHandler(
           const { actor, limits } = ctxOf(extra);
           // Free plans can't choose a subdomain — drop it so they get the auto id;
           // the feature-layer gate is the authoritative backstop.
-          return ok(
-            await createProject({
-              name: input.name,
-              subdomain: limits.canChooseSubdomain ? input.subdomain : undefined,
-              owner: actor.email,
-              emoji: input.emoji,
-              limits,
-            })
-          );
+          const project = await createProject({
+            name: input.name,
+            subdomain: limits.canChooseSubdomain ? input.subdomain : undefined,
+            owner: actor.email,
+            emoji: input.emoji,
+            limits,
+          });
+          return ok(withSiteUrl(project));
         } catch (err) {
           return toMcpError(err);
         }

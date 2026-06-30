@@ -24,17 +24,15 @@ export function SidebarUpgradeCta() {
   if (isPending || plan !== 'free') return null;
 
   return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton
-          render={<Link href={routes.billing} />}
-          tooltip="Upgrade your plan"
-          onClick={() => setOpenMobile(false)}
-        >
-          <Sparkles />
-          <span>Upgrade plan</span>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        render={<Link href={routes.billing} />}
+        tooltip="Upgrade your plan"
+        onClick={() => setOpenMobile(false)}
+      >
+        <Sparkles />
+        <span>Upgrade plan</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
   );
 }

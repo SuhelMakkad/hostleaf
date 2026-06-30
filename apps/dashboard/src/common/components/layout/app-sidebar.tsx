@@ -107,8 +107,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <span>MCP server</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
+
+          <SidebarUpgradeCta />
         </SidebarMenu>
-        <SidebarUpgradeCta />
         <SidebarUser />
       </SidebarFooter>
       <SidebarRail />
