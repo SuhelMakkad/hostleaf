@@ -1,7 +1,7 @@
 // Single source of copy/data for all landing variants. No JSX — importable by
 // both server and client components. Pricing lives in pricing-features.ts.
 import type { LucideIcon } from 'lucide-react';
-import { Globe, Lock, PencilLine, Share2, Upload, Zap } from 'lucide-react';
+import { Bot, Globe, Lock, PencilLine, Zap } from 'lucide-react';
 import { BRAND_NAME } from '@/constants/brand';
 
 export { BRAND_NAME };
@@ -41,14 +41,12 @@ export const features: Feature[] = [
     title: 'Edit in the browser',
     description: 'Tweak HTML, CSS, and JS inline — changes go live without a redeploy.',
   },
-];
-
-export type Step = { icon: LucideIcon; title: string; description: string };
-
-export const steps: Step[] = [
-  { icon: Upload, title: 'Upload', description: 'Drag in your static files or a zip.' },
-  { icon: Zap, title: 'Get a URL', description: `We host it at a name.${SITE_HOST} link.` },
-  { icon: Share2, title: 'Share', description: 'Send the link — set who can open it.' },
+  {
+    icon: Bot,
+    title: 'Built for AI agents',
+    description:
+      'Connect over MCP and let Claude — or any agent — create projects, push files, and manage sharing for you.',
+  },
 ];
 
 export const navLinks = [

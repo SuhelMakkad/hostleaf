@@ -137,11 +137,20 @@ export const mcpHandler = createMcpHandler(
         title: 'Create project',
         description:
           'Create a new project owned by you. A custom subdomain requires a paid plan; ' +
-          'otherwise the project gets an auto-generated URL.',
+          'otherwise the project gets an auto-generated URL. ' +
+          "If the user doesn't specify an emoji, pick a single fitting one yourself from the " +
+          "project's name/purpose and pass it as `emoji` — unless the user explicitly asks for " +
+          'no emoji, in which case omit it.',
         inputSchema: {
           name: projectNameSchema,
           subdomain: optionalSubdomainSchema,
-          emoji: emojiSchema.optional(),
+          emoji: emojiSchema
+            .optional()
+            .describe(
+              'Emoji icon for the project. If the user gave one, use it. If they did not, ' +
+                'choose a single relevant emoji yourself. Omit only if the user explicitly ' +
+                'asked for no emoji.'
+            ),
         },
       },
       async (input, extra) => {

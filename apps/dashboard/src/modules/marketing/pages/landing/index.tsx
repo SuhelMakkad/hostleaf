@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { MarketingFooter } from '@/modules/marketing/components/marketing-footer';
 import { PricingSection } from '@/modules/marketing/components/pricing-section';
 import { closing, hero, SITE_HOST } from '@/modules/marketing/content';
+import { ChatMock } from './_components/chat-mock';
 import { ConsoleHeader } from './_components/console-header';
 import { DeployMock } from './_components/deploy-mock';
 import { FeatureGrid } from './_components/feature-grid';
-import { TerminalSteps } from './_components/terminal-steps';
 
 // "Console": the product/developer-forward landing page. Server component.
 export const LandingPage = () => {
@@ -81,10 +81,10 @@ export const LandingPage = () => {
               how it works
             </span>
             <h2 className="text-3xl font-semibold tracking-tight text-balance">
-              Deploy in three steps, no build config.
+              Just ask your agent to host it.
             </h2>
           </div>
-          <TerminalSteps />
+          <ChatMock />
         </div>
       </section>
 

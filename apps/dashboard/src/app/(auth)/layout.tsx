@@ -1,4 +1,4 @@
-import { Globe, PencilLine, Terminal, Zap } from 'lucide-react';
+import { Bot, Globe, Terminal, Zap } from 'lucide-react';
 import { ModeToggle } from '@/components/theme-toggle';
 import { BRAND_NAME } from '@/constants/brand';
 import { cn } from '@/utils/cn';
@@ -16,9 +16,9 @@ const HIGHLIGHTS = [
     desc: 'Pick a memorable URL and rename it anytime.',
   },
   {
-    icon: PencilLine,
-    title: 'Edit in the browser',
-    desc: 'Tweak HTML, CSS, and JS inline — no redeploy needed.',
+    icon: Bot,
+    title: 'Built for AI agents',
+    desc: 'Create and manage projects from Claude or any MCP client.',
   },
 ] as const;
 

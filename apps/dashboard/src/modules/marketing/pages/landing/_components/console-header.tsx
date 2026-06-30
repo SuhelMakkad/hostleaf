@@ -17,7 +17,7 @@ export const ConsoleHeader = () => {
           <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <Terminal className="size-3.5" />
           </span>
-          {BRAND_NAME.toLowerCase()}
+          {BRAND_NAME}
           <span className="text-primary">_</span>
         </Link>
 
@@ -29,7 +29,7 @@ export const ConsoleHeader = () => {
             className="hidden font-mono text-xs sm:inline-flex"
             render={<Link href={l.href} />}
           >
-            {l.label.toLowerCase()}
+            {l.label}
           </Button>
         ))}
 
@@ -39,10 +39,10 @@ export const ConsoleHeader = () => {
           className="font-mono text-xs"
           render={<Link href={routes.login} />}
         >
-          sign in
+          Sign In
         </Button>
         <Button size="sm" className="font-mono text-xs" render={<Link href={routes.signup} />}>
-          start free
+          Start Free
         </Button>
         <ModeToggle />
       </nav>

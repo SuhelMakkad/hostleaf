@@ -1,3 +1,4 @@
+import { cn } from '@/utils/cn';
 import { features } from '@/modules/marketing/content';
 
 // Feature cards styled like real product UI: status dot + monospace label chip.
@@ -7,7 +8,12 @@ export const FeatureGrid = () => {
       {features.map(({ icon: Icon, title, description }, i) => (
         <div
           key={title}
-          className="group relative flex flex-col gap-3 bg-card p-6 outline outline-border"
+          className={cn(
+            'group relative flex flex-col gap-3 bg-card p-6 outline outline-border',
+            // Spotlight the last card across both columns when the count is odd,
+            // avoiding an empty cell in the two-column grid.
+            features.length % 2 === 1 && i === features.length - 1 && 'sm:col-span-2',
+          )}
         >
           <div className="flex items-center justify-between">
             <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
