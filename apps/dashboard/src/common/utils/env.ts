@@ -69,10 +69,6 @@ export const env = createEnv({
     // both apps) wherever non-public visibility is used — otherwise the /access
     // handshake can't mint tokens.
     SITE_ACCESS_SECRET: z.string().min(32).optional(),
-    // Comma-separated bootstrap admins: these emails are always admin even
-    // without metadata, so the first admin can sign in and manage the rest.
-    // Ongoing role/suspension is stored in WorkOS user metadata, not here.
-    ADMIN_EMAILS: z.string().optional(),
     // --- Stripe (billing) -----------------------------------------------------
     // Tier subscriptions (Free/Standard/Pro). All optional so environments
     // without billing configured still boot — the billing router/webhook throw a

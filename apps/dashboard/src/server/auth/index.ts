@@ -43,14 +43,6 @@ const cookieOptions = {
   // dashboard session.
 } as const;
 
-/** Emails granted admin access on bootstrap (before metadata roles are set). */
-const ADMIN_EMAILS = new Set(
-  (env.ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean)
-);
-
 /** Thrown by `completeLogin` when a suspended user tries to sign in. */
 export class SuspendedError extends Error {
   constructor() {
@@ -65,7 +57,7 @@ type MetaUser = { email: string; metadata?: Record<string, string> };
 /** Effective role: the metadata `role`, or `admin` via the bootstrap allow-list. */
 export function userRole(user: MetaUser): UserRole {
   if (user.metadata?.[ROLE_KEY] === 'admin') return 'admin';
-  if (ADMIN_EMAILS.has(user.email.toLowerCase())) return 'admin';
+
   return 'member';
 }
 
