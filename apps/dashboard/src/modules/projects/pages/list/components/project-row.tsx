@@ -29,8 +29,6 @@ export function ProjectRow({ project }: { project: Project & { labels: Label[] }
         </div>
 
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <p className="truncate">{project.owner}</p>
-          <span>•</span>
           <div className="hidden min-w-0 items-center gap-1 sm:flex">
             <a
               href={url}

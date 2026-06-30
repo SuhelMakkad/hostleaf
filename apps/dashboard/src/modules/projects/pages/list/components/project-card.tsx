@@ -29,8 +29,6 @@ export function ProjectCard({ project }: { project: Project & { labels: Label[] 
         <ProjectActionsMenu project={project} />
       </div>
 
-      <p className="mt-1 truncate text-xs text-muted-foreground">{project.owner}</p>
-
       <div className="mt-2 flex flex-wrap gap-1">
         <ProjectLabels labels={project.labels} />
       </div>
