@@ -1,7 +1,7 @@
 import { Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
-import { BRAND_NAME, footerTagline, navLinks } from '@/modules/marketing/content';
+import { BRAND_NAME, footerTagline, navLinks } from '@/modules/marketing/pages/landing/content';
 import { ThemeSwitcher } from './theme-switcher';
 
 export const MarketingFooter = () => {

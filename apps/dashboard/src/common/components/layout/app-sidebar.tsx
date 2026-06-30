@@ -15,7 +15,7 @@ import {
   SidebarRail,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
-import { Terminal } from 'lucide-react';
+import { Plug2, Terminal } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -95,6 +95,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={<Link href={routes.mcp} />}
+              isActive={isActivePath(pathname, [routes.mcp])}
+              tooltip="MCP server"
+              onClick={() => setOpenMobile(false)}
+            >
+              <Plug2 />
+              <span>MCP server</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <SidebarUpgradeCta />
         <SidebarUser />
       </SidebarFooter>

@@ -1,5 +1,5 @@
+import { features } from '@/modules/marketing/pages/landing/content';
 import { cn } from '@/utils/cn';
-import { features } from '@/modules/marketing/content';
 
 // Feature cards styled like real product UI: status dot + monospace label chip.
 export const FeatureGrid = () => {
@@ -12,7 +12,7 @@ export const FeatureGrid = () => {
             'group relative flex flex-col gap-3 bg-card p-6 outline outline-border',
             // Spotlight the last card across both columns when the count is odd,
             // avoiding an empty cell in the two-column grid.
-            features.length % 2 === 1 && i === features.length - 1 && 'sm:col-span-2',
+            features.length % 2 === 1 && i === features.length - 1 && 'sm:col-span-2'
           )}
         >
           <div className="flex items-center justify-between">

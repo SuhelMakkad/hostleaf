@@ -3,7 +3,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/components/tabs';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
-import { agentSetups, mcpSetup } from '@/modules/marketing/content';
+import { agentSetups, mcpSetup } from '@/modules/marketing/pages/landing/content';
 import { WindowChrome } from './window-chrome';
 
 // Inline copy button — mirrors the pattern in live-url.tsx so this component
@@ -49,7 +49,7 @@ export const AgentSetup = () => {
         {agentSetups.map(({ id, file, code, after }) => (
           <TabsContent key={id} value={id} className="space-y-3">
             <WindowChrome label={file} trailing={<CopyButton value={code} />}>
-              <pre className="overflow-x-auto bg-card p-4 font-mono leading-relaxed text-foreground text-xs sm:p-5">
+              <pre className="overflow-x-auto bg-card p-4 font-mono text-xs leading-relaxed text-foreground sm:p-5">
                 {code}
               </pre>
             </WindowChrome>

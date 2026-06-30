@@ -3,7 +3,7 @@ import { ArrowRight, Check, Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { MarketingFooter } from '@/modules/marketing/components/marketing-footer';
 import { PricingSection } from '@/modules/marketing/components/pricing-section';
-import { closing, hero, mcpSetup, SITE_HOST } from '@/modules/marketing/content';
+import { closing, hero, mcpSetup, SITE_HOST } from '@/modules/marketing/pages/landing/content';
 import { AgentSetup } from './_components/agent-setup';
 import { ChatMock } from './_components/chat-mock';
 import { ConsoleHeader } from './_components/console-header';
@@ -43,8 +43,6 @@ export const LandingPage = () => {
               {hero.secondaryCta.label}
             </Button>
           </div>
-
-
 
           <div className="mt-12 w-full sm:mt-14">
             <DeployMock />

@@ -13,7 +13,7 @@ import { routes } from '@/constants/routes';
  */
 const AUTH_ROUTES: string[] = [routes.login, routes.signup];
 // Publicly reachable marketing pages: the landing page at the root.
-const MARKETING_ROUTES: string[] = [routes.landing];
+const MARKETING_ROUTES: string[] = [routes.landing, routes.mcp];
 const PUBLIC_ROUTES: string[] = [...AUTH_ROUTES, ...MARKETING_ROUTES];
 
 // Host-only sealed-session cookie set by the WorkOS auth module

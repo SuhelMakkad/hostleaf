@@ -9,7 +9,7 @@ import {
   Lock,
   Users,
 } from 'lucide-react';
-import { SITE_HOST } from '@/modules/marketing/content';
+import { SITE_HOST } from '@/modules/marketing/pages/landing/content';
 import { cn } from '@/utils/cn';
 import { WindowChrome } from './window-chrome';
 

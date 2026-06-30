@@ -3,7 +3,7 @@ import { Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { ModeToggle } from '@/components/theme-toggle';
 import { routes } from '@/constants/routes';
-import { BRAND_NAME, navLinks } from '@/modules/marketing/content';
+import { BRAND_NAME, navLinks } from '@/modules/marketing/pages/landing/content';
 
 // Console-styled header. Server component; ModeToggle is its own client island.
 export const ConsoleHeader = () => {
@@ -33,12 +33,7 @@ export const ConsoleHeader = () => {
           </Button>
         ))}
 
-        <Button
-          size="sm"
-          variant="ghost"
-          className="text-xs"
-          render={<Link href={routes.login} />}
-        >
+        <Button size="sm" variant="ghost" className="text-xs" render={<Link href={routes.login} />}>
           Sign In
         </Button>
         <Button size="sm" className="text-xs" render={<Link href={routes.signup} />}>

@@ -8,6 +8,7 @@ export const routes = {
   billing: '/billing',
   usage: '/usage',
   labels: '/labels',
+  mcp: '/mcp',
   admin: '/admin',
   adminUsers: '/admin/users',
   adminProjects: '/admin/projects',

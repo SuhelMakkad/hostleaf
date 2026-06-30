@@ -1,6 +1,6 @@
 import { Bot, CheckCircle2, FolderPlus, Upload, Users } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { SITE_HOST } from '@/modules/marketing/content';
+import { SITE_HOST } from '@/modules/marketing/pages/landing/content';
 import { LiveUrl } from './live-url';
 import { WindowChrome } from './window-chrome';
 
