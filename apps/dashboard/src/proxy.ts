@@ -50,6 +50,6 @@ export const config = {
   // a logged-out viewer keeps its `next` target), and the `.well-known/*` OAuth
   // metadata (MCP clients must reach it unauthenticated to discover AuthKit).
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|healthz|access|auth/callback|\\.well-known).*)',
+    '/((?!api|_next/static|_next/image|favicon|healthz|access|auth/callback|\\.well-known).*)',
   ],
 };
