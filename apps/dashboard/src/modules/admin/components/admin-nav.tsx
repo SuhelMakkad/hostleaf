@@ -9,6 +9,7 @@ const TABS = [
   { href: routes.admin, label: 'Overview' },
   { href: routes.adminUsers, label: 'Users' },
   { href: routes.adminProjects, label: 'Projects' },
+  { href: routes.adminFeedback, label: 'Feedback' },
 ] as const;
 
 /** Tab-style sub-navigation for the admin section (links, not stateful tabs). */

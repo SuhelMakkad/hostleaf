@@ -12,6 +12,7 @@ export const routes = {
   admin: '/admin',
   adminUsers: '/admin/users',
   adminProjects: '/admin/projects',
+  adminFeedback: '/admin/feedback',
   project: (id: string) => `/projects/${id}`,
   projectEdit: (id: string) => `/projects/${id}/edit`,
 } as const;

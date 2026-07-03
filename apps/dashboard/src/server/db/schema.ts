@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
+  check,
   date,
   index,
   pgTable,
@@ -8,6 +10,7 @@ import {
   timestamp,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import { generateFeedbackId } from '@/utils/feedback-id';
 import { generateLabelId } from '@/utils/label';
 import { generateProjectId } from '@/utils/project-id';
 
@@ -203,3 +206,35 @@ export const subscriptions = pgTable('subscriptions', {
 
 export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
+
+/** What a piece of feedback is about; drives the type selector and admin badge. */
+export const FEEDBACK_TYPES = ['bug', 'idea', 'other'] as const;
+export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
+
+/**
+ * In-dashboard user feedback ("Send feedback" popover in the header). `owner`
+ * is the submitter's WorkOS email, stamped server-side from the session — the
+ * same identity key as `projects.owner` (no local users table to FK against).
+ * `resolvedAt` null means the item is still open; admins set/clear it from the
+ * /admin/feedback page. The length check mirrors the client's 4000-char cap so
+ * a tampered request can't store an unbounded message.
+ */
+export const feedbacks = pgTable(
+  'feedbacks',
+  {
+    id: text('id').primaryKey().$defaultFn(generateFeedbackId),
+    owner: text('owner').notNull(),
+    type: text('type', { enum: FEEDBACK_TYPES }).notNull(),
+    message: text('message').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('feedbacks_owner_idx').on(table.owner),
+    index('feedbacks_created_at_idx').on(table.createdAt),
+    check('feedbacks_message_length', sql`char_length(${table.message}) BETWEEN 1 AND 4000`),
+  ]
+);
+
+export type Feedback = typeof feedbacks.$inferSelect;
+export type NewFeedback = typeof feedbacks.$inferInsert;

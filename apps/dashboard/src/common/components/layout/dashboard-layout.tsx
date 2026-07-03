@@ -1,6 +1,7 @@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@workspace/ui/components/sidebar';
 import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
+import { FeedbackPopover } from '@/components/layout/feedback-popover';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { ModeToggle } from '@/components/theme-toggle';
 
@@ -17,6 +18,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
           <SidebarTrigger className="-ml-1" />
           <Breadcrumbs />
           <div className="ml-auto flex items-center">
+            <FeedbackPopover />
             <ModeToggle />
             <LogoutButton />
           </div>

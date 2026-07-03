@@ -11,6 +11,8 @@ import {
   getTrafficUsage,
   listAllUsers,
 } from '@/server/features/admin';
+import { listFeedback, setFeedbackResolved } from '@/server/features/feedback';
+import { feedbackFilterSchema } from '@/server/features/feedback/schemas';
 import { listAllProjects } from '@/server/features/projects';
 import { adminProcedure, createTRPCRouter } from '../init';
 
@@ -74,6 +76,22 @@ export const adminRouter = createTRPCRouter({
       rejectSelf(ctx.userId, input.userId);
       return setUserSuspended(input.userId, input.suspended);
     }),
+
+  // --- Feedback ---------------------------------------------------------------
+  // Triage for the "Send feedback" popover submissions: list by open/resolved
+  // state and flip `resolvedAt`. Submission itself lives on `feedback.create`.
+
+  listFeedback: adminProcedure
+    .input(z.object({ filter: feedbackFilterSchema }))
+    .query(({ input }) => listFeedback(input.filter)),
+
+  resolveFeedback: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(({ input }) => setFeedbackResolved(input.id, true)),
+
+  unresolveFeedback: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(({ input }) => setFeedbackResolved(input.id, false)),
 });
 
 /** Guard against an admin changing their own role / suspending themselves. */
