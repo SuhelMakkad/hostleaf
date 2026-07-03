@@ -8,7 +8,10 @@ type WelcomeEmailProps = {
 };
 
 export const WelcomeEmail = ({ recipientName, dashboardUrl }: WelcomeEmailProps) => (
-  <EmailLayout preview={`Welcome to ${PRODUCT_NAME}, ${recipientName}`}>
+  <EmailLayout
+    preview={`Welcome to ${PRODUCT_NAME}, ${recipientName}`}
+    footer={`You're receiving this one-time email because an account was created on ${PRODUCT_NAME} with this address. If that wasn't you, you can safely ignore this message.`}
+  >
     <Heading as="h1" className="text-ink m-0 mb-4 text-[26px] leading-tight font-semibold">
       Welcome to {PRODUCT_NAME}
     </Heading>

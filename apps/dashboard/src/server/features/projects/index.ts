@@ -34,7 +34,9 @@ import {
   assertStorageHeadroom,
   assertVisibilityAllowed,
 } from '@/server/features/billing/gate';
+import { sendProjectSharedEmail } from '@/server/features/email';
 import { generateProjectId } from '@/utils/project-id';
+import { siteUrl } from '@/utils/site-url';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
 
 export type ProjectWithLabels = Project & { labels: Label[] };
@@ -365,14 +367,26 @@ export const addProjectShare = async (input: {
   email: string;
   actor: Actor;
 }): Promise<ProjectShare> => {
-  await requireProjectAccess(input.id, input.actor);
+  const project = await requireProjectAccess(input.id, input.actor);
   const email = input.email.trim().toLowerCase();
   const [row] = await db
     .insert(projectShares)
     .values({ projectId: input.id, email, createdBy: input.actor.email })
     .onConflictDoNothing()
     .returning();
-  if (row) return row;
+  if (row) {
+    // Notify the invitee — but not when someone shares a site with themself.
+    if (email !== input.actor.email.trim().toLowerCase()) {
+      await sendProjectSharedEmail({
+        to: email,
+        sharedByEmail: input.actor.email,
+        projectName: project.name,
+        projectEmoji: project.emoji,
+        siteUrl: siteUrl(project.subdomain),
+      });
+    }
+    return row;
+  }
   // Already granted — return the existing row so the call is idempotent.
   const existing = await db.query.projectShares.findFirst({
     where: and(eq(projectShares.projectId, input.id), eq(projectShares.email, email)),

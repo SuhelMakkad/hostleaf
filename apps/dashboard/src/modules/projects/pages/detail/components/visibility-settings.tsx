@@ -193,7 +193,7 @@ function ShareList({ projectId }: { projectId: string }) {
 
       {shares.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          No one added yet. Added people sign in to view — no email is sent.
+          No one added yet. People you add get an email and sign in with that address to view.
         </p>
       ) : (
         <ul className="divide-y divide-border/60">
