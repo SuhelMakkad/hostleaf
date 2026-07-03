@@ -8,11 +8,13 @@ import {
   deleteProject,
   deleteProjectFile,
   getProjectById,
+  listAccessRequests,
   listProjectFiles,
   listProjects,
   listProjectShares,
   purgeProjectUploads,
   readProjectFile,
+  rejectAccessRequest,
   removeProjectShare,
   renameProjectFile,
   saveProjectFile,
@@ -21,6 +23,7 @@ import {
   updateSubdomain,
 } from '@/server/features/projects';
 import {
+  accessRequestStatusSchema,
   emojiSchema,
   fileContentSchema,
   filePathSchema,
@@ -153,6 +156,26 @@ export const projectRouter = createTRPCRouter({
         email: input.email,
         actor: actorOf(ctx),
       })
+    ),
+
+  // --- Access requests ----------------------------------------------------
+  // The requests page: viewers of shared sites ask for access (via the /access
+  // handshake), the owner approves (the existing addShare mutation — it marks
+  // the request approved) or rejects here.
+
+  listAccessRequests: userProcedure
+    .input(
+      z.object({
+        projectId: projectIdSchema.optional(),
+        status: accessRequestStatusSchema.optional(),
+      })
+    )
+    .query(({ ctx, input }) => listAccessRequests({ ...input, actor: actorOf(ctx) })),
+
+  rejectAccessRequest: userProcedure
+    .input(z.object({ id: projectIdSchema, email: shareEmailSchema }))
+    .mutation(({ ctx, input }) =>
+      rejectAccessRequest({ id: input.id, email: input.email, actor: actorOf(ctx) })
     ),
 
   // --- Hosted files -----------------------------------------------------------

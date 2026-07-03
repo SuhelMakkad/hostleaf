@@ -137,7 +137,7 @@ export function BillingPage() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">{PLAN_LABELS[slug]}</CardTitle>
-                  {isCurrent && <Badge variant="secondary">Current</Badge>}
+                  {isCurrent && <Badge>Current</Badge>}
                 </div>
                 <CardDescription>{PLAN_TAGLINE[slug]}</CardDescription>
                 <div className="mt-2">

@@ -17,10 +17,13 @@ import {
 } from '@/lib/storage';
 import { db } from '@/server/db';
 import {
+  accessRequests,
   labels,
   projectLabels,
   projects,
   projectShares,
+  type AccessRequest,
+  type AccessRequestStatus,
   type Label,
   type Project,
   type ProjectShare,
@@ -34,7 +37,7 @@ import {
   assertStorageHeadroom,
   assertVisibilityAllowed,
 } from '@/server/features/billing/gate';
-import { sendProjectSharedEmail } from '@/server/features/email';
+import { sendAccessRequestedEmail, sendProjectSharedEmail } from '@/server/features/email';
 import { generateProjectId } from '@/utils/project-id';
 import { siteUrl } from '@/utils/site-url';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
@@ -374,6 +377,12 @@ export const addProjectShare = async (input: {
     .values({ projectId: input.id, email, createdBy: input.actor.email })
     .onConflictDoNothing()
     .returning();
+  // The grant settles any "request access" record for this email (no-op when
+  // absent; also covers the share-already-existed branch below).
+  await db
+    .update(accessRequests)
+    .set({ status: 'approved', updatedAt: new Date() })
+    .where(and(eq(accessRequests.projectId, input.id), eq(accessRequests.email, email)));
   if (row) {
     // Notify the invitee — but not when someone shares a site with themself.
     if (email !== input.actor.email.trim().toLowerCase()) {
@@ -437,6 +446,110 @@ export const canViewProject = async (project: Project, user: Requester): Promise
     columns: { email: true },
   });
   return Boolean(grant);
+};
+
+/**
+ * Record that `requester` asked the owner for access to `project`. Deduped by
+ * the (projectId, email) PK: a request that is already `pending` is a no-op,
+ * while a first request — or a re-request after a rejection (or a grant that
+ * was later revoked) — flips the row to `pending` and emails the owner. Caller
+ * must have already established the requester CANNOT view.
+ */
+export const requestProjectAccess = async (input: {
+  project: Project;
+  requester: Requester;
+}): Promise<{ created: boolean }> => {
+  const email = input.requester.email.trim().toLowerCase();
+  const existing = await db.query.accessRequests.findFirst({
+    where: and(eq(accessRequests.projectId, input.project.id), eq(accessRequests.email, email)),
+    columns: { status: true },
+  });
+  if (existing?.status === 'pending') return { created: false }; // awaiting the owner — send nothing
+  await db
+    .insert(accessRequests)
+    .values({ projectId: input.project.id, email })
+    .onConflictDoUpdate({
+      target: [accessRequests.projectId, accessRequests.email],
+      set: { status: 'pending', updatedAt: new Date() },
+    });
+  await sendAccessRequestedEmail({
+    to: input.project.owner,
+    requesterEmail: email,
+    projectId: input.project.id,
+    projectName: input.project.name,
+    projectEmoji: input.project.emoji,
+  });
+  return { created: true };
+};
+
+export type AccessRequestWithProject = AccessRequest & {
+  project: Pick<Project, 'id' | 'name' | 'emoji' | 'subdomain'>;
+};
+
+/**
+ * Access requests across every project `actor` owns, newest activity first.
+ * Optionally narrowed to one project and/or one status (the requests page
+ * filters). Admins see only their own projects here — this is the owner's
+ * inbox, not an admin surface.
+ */
+export const listAccessRequests = async (input: {
+  actor: Actor;
+  projectId?: string;
+  status?: AccessRequestStatus;
+}): Promise<AccessRequestWithProject[]> => {
+  const rows = await db
+    .select({
+      request: accessRequests,
+      project: {
+        id: projects.id,
+        name: projects.name,
+        emoji: projects.emoji,
+        subdomain: projects.subdomain,
+      },
+    })
+    .from(accessRequests)
+    .innerJoin(projects, eq(accessRequests.projectId, projects.id))
+    .where(
+      and(
+        ownedBy(input.actor),
+        input.projectId ? eq(accessRequests.projectId, input.projectId) : undefined,
+        input.status ? eq(accessRequests.status, input.status) : undefined
+      )
+    )
+    .orderBy(desc(accessRequests.updatedAt));
+  return rows.map((r) => ({ ...r.request, project: r.project }));
+};
+
+/**
+ * Decline a pending request. The row is kept as `rejected` history; the
+ * requester may ask again, which flips it back to `pending` (see
+ * `requestProjectAccess`). Approval has no dedicated function — granting via
+ * `addProjectShare` marks the request `approved`.
+ */
+export const rejectAccessRequest = async (input: {
+  id: string;
+  email: string;
+  actor: Actor;
+}): Promise<{ id: string; email: string }> => {
+  await requireProjectAccess(input.id, input.actor);
+  const email = input.email.trim().toLowerCase();
+  const [row] = await db
+    .update(accessRequests)
+    .set({ status: 'rejected', updatedAt: new Date() })
+    .where(
+      and(
+        eq(accessRequests.projectId, input.id),
+        eq(accessRequests.email, email),
+        // Only a pending request can be rejected — approving and rejecting race
+        // benignly instead of a reject silently shadowing a granted share.
+        eq(accessRequests.status, 'pending')
+      )
+    )
+    .returning();
+  if (!row) {
+    throw new TRPCError({ code: 'NOT_FOUND', message: 'No pending request for this email.' });
+  }
+  return { id: input.id, email };
 };
 
 // --- Hosted files -----------------------------------------------------------

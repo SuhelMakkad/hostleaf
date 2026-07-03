@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_FILE_BYTES, MAX_UPLOAD_FILES } from '@/lib/storage';
-import { VISIBILITIES } from '@/server/db/schema';
+import { ACCESS_REQUEST_STATUSES, VISIBILITIES } from '@/server/db/schema';
 import { normalizeSubdomain, subdomainErrorMessage, validateSubdomain } from '@/utils/subdomain';
 
 /**
@@ -30,6 +30,9 @@ export const shareEmailSchema = z.string().trim().toLowerCase().email().max(254)
 
 /** A project visibility level. */
 export const visibilitySchema = z.enum(VISIBILITIES);
+
+/** An access request's lifecycle status (pending/approved/rejected). */
+export const accessRequestStatusSchema = z.enum(ACCESS_REQUEST_STATUSES);
 
 /** Project name as entered on the create form. */
 export const projectNameSchema = z.string().trim().min(1).max(120);

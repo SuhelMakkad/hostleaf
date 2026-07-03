@@ -98,6 +98,40 @@ export type ProjectShare = typeof projectShares.$inferSelect;
 export type NewProjectShare = typeof projectShares.$inferInsert;
 
 /**
+ * An access request's lifecycle. `pending` requests await the owner's decision
+ * on the requests page; `approved`/`rejected` rows are kept as history. A
+ * rejected (or approved-then-unshared) requester may request again, which flips
+ * the row back to `pending` and re-notifies the owner.
+ */
+export const ACCESS_REQUEST_STATUSES = ['pending', 'approved', 'rejected'] as const;
+export type AccessRequestStatus = (typeof ACCESS_REQUEST_STATUSES)[number];
+
+/**
+ * "Request access" records for `shared` projects. One row per (project, email)
+ * — the composite PK dedupes so the owner is emailed only when a request first
+ * becomes `pending`, not on repeat clicks. Granting access (addProjectShare)
+ * marks the row `approved`; rows cascade on project delete. Emails are stored
+ * lowercased, matching `projectShares`.
+ */
+export const accessRequests = pgTable(
+  'access_requests',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    email: text('email').notNull(),
+    status: text('status', { enum: ACCESS_REQUEST_STATUSES }).notNull().default('pending'),
+    // First time this email asked for access.
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    // Last status transition (re-request, approve, reject).
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.email] })]
+);
+
+export type AccessRequest = typeof accessRequests.$inferSelect;
+
+/**
  * User-defined labels for grouping projects. Each label belongs to the user who
  * created it (`owner`, the Better Auth email — same form as `projects.owner`),
  * so label namespaces are per-user: `name` is unique only within an owner
