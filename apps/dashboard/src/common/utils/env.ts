@@ -24,6 +24,10 @@ export const env = createEnv({
     // OAuth callback URL, must exactly match a redirect URI registered in the
     // WorkOS dashboard and the `/auth/callback` route. Differs per environment.
     WORKOS_REDIRECT_URI: z.url(),
+    // Webhook signing secret from the WorkOS dashboard (Webhooks → endpoint).
+    // Powers the `user.created` → welcome-email route. Optional so environments
+    // without the webhook still boot; the route returns 503 while unset.
+    WORKOS_WEBHOOK_SECRET: z.string().min(1).optional(),
     // --- MCP server (AI-agent access) -----------------------------------------
     // AI agents reach the same project actions over the Model Context Protocol,
     // authenticated with WorkOS AuthKit as the OAuth 2.1 Authorization Server
@@ -69,6 +73,19 @@ export const env = createEnv({
     // both apps) wherever non-public visibility is used — otherwise the /access
     // handshake can't mint tokens.
     SITE_ACCESS_SECRET: z.string().min(32).optional(),
+    // --- Email (AWS SES) --------------------------------------------------------
+    // Transactional email (welcome email on signup) rendered by @workspace/emails
+    // and sent from src/server/features/email/. All optional so environments
+    // without SES still boot — the sender no-ops with a log while SES_FROM_EMAIL
+    // is unset. AWS credentials are resolved by the SDK's default provider chain
+    // (AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_REGION runtime env vars)
+    // and are intentionally not validated here.
+    // Verified SES sender identity; "Hostleaf <hello@hostleaf.cloud>" is fine.
+    SES_FROM_EMAIL: z.string().min(1).optional(),
+    // SES region override when it differs from AWS_REGION.
+    SES_REGION: z.string().min(1).optional(),
+    // Custom SES endpoint for local dev (LocalStack); unset in production.
+    SES_ENDPOINT: z.url().optional(),
     // --- Stripe (billing) -----------------------------------------------------
     // Tier subscriptions (Free/Standard/Pro). All optional so environments
     // without billing configured still boot — the billing router/webhook throw a

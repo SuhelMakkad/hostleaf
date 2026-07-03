@@ -9,6 +9,7 @@
     "infra:reset": "docker compose down -v && rm -rf .data",
     "infra:logs": "docker compose logs -f",
     "dev": "pnpm --filter dashboard dev",
+    "dev:email": "pnpm --filter @workspace/emails dev",
     "db:push": "pnpm --filter dashboard db:push",
     "db:migrate": "pnpm --filter dashboard db:migrate",
     "db:studio": "pnpm --filter dashboard db:studio",

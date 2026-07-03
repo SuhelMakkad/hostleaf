@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1075.0",
+    "@aws-sdk/client-ses": "^3.1079.0",
     "@aws-sdk/s3-request-presigner": "^3.1075.0",
     "@base-ui/react": "^1.4.1",
     "@iconify/react": "^6.0.2",
@@ -36,6 +37,7 @@
     "@trpc/tanstack-react-query": "^11.16.0",
     "@types/culori": "^4.0.1",
     "@workos-inc/node": "^10.7.0",
+    "@workspace/emails": "workspace:*",
     "@workspace/ui": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "client-only": "^0.0.1",
