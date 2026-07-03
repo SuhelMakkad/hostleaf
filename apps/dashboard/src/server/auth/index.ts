@@ -142,8 +142,11 @@ export async function getSession(): Promise<Session | null> {
   }
 
   if (result.authenticated) {
-    if (userIsSuspended(result.user)) return clearAndReject(cookieStore);
-    return toSession(result.user);
+    // The sealed session JWT caches the user at seal-time; fetch fresh to pick
+    // up metadata changes (role, suspended) made after login.
+    const freshUser = await workos.userManagement.getUser(result.user.id);
+    if (userIsSuspended(freshUser)) return clearAndReject(cookieStore);
+    return toSession(freshUser);
   }
 
   // Access token expired but the refresh token may still be valid — refresh,
