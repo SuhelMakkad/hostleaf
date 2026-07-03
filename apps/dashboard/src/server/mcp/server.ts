@@ -20,11 +20,13 @@ import {
   deleteProject,
   deleteProjectFile,
   getProjectById,
+  listAccessRequests,
   listProjectFiles,
   listProjects,
   listProjectShares,
   purgeProjectUploads,
   readProjectFile,
+  rejectAccessRequest,
   removeProjectShare,
   renameProjectFile,
   saveProjectFile,
@@ -34,6 +36,7 @@ import {
   uploadProjectFile,
 } from '@/server/features/projects';
 import {
+  accessRequestStatusSchema,
   emojiSchema,
   fileContentSchema,
   filePathSchema,
@@ -340,6 +343,74 @@ export const mcpHandler = createMcpHandler(
         try {
           const { actor } = ctxOf(extra);
           return ok(await removeProjectShare({ id: input.id, email: input.email, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    // --- Access requests --------------------------------------------------
+    // Viewers of a `shared` project can ask its owner for access; these tools
+    // are the owner's inbox. Approving is the same grant as add_share (it also
+    // flips the request to `approved`) — approve_access_request just names the
+    // action for this workflow.
+
+    server.registerTool(
+      'list_access_requests',
+      {
+        title: 'List access requests',
+        description:
+          'List access requests across the projects you own, newest activity first. ' +
+          'Optionally filter by project id and/or status (pending/approved/rejected).',
+        inputSchema: {
+          projectId: projectIdSchema.optional(),
+          status: accessRequestStatusSchema.optional(),
+        },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(
+            await listAccessRequests({ projectId: input.projectId, status: input.status, actor })
+          );
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'approve_access_request',
+      {
+        title: 'Approve access request',
+        description:
+          "Approve a pending access request by granting the requester's email view access to " +
+          'the shared project. Equivalent to add_share, and idempotent the same way.',
+        inputSchema: { id: projectIdSchema, email: shareEmailSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await addProjectShare({ id: input.id, email: input.email, actor }));
+        } catch (err) {
+          return toMcpError(err);
+        }
+      }
+    );
+
+    server.registerTool(
+      'reject_access_request',
+      {
+        title: 'Reject access request',
+        description:
+          'Decline a pending access request. The request is kept as rejected history — the ' +
+          'requester may ask again, which reopens it as pending.',
+        inputSchema: { id: projectIdSchema, email: shareEmailSchema },
+      },
+      async (input, extra) => {
+        try {
+          const { actor } = ctxOf(extra);
+          return ok(await rejectAccessRequest({ id: input.id, email: input.email, actor }));
         } catch (err) {
           return toMcpError(err);
         }
