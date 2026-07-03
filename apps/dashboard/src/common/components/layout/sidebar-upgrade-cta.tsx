@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  useSidebar,
-} from '@workspace/ui/components/sidebar';
+import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@workspace/ui/components/sidebar';
 import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { usePlan } from '@/hooks/use-plan';
