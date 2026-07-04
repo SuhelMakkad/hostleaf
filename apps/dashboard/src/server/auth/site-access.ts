@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { env } from '@/utils/env';
 
 /**
@@ -49,15 +49,6 @@ function sign(segment: string, secret: string): string {
   return createHmac('sha256', secret).update(segment).digest('base64url');
 }
 
-// TEMP DEBUG (remove once the share-access 403 is root-caused): a short,
-// non-reversible fingerprint so dashboard/Worker logs can be compared to see
-// whether they're signing/verifying with the same SITE_ACCESS_SECRET without
-// printing the secret itself. Must match apps/site-server/src/utils/access.ts's
-// secretFingerprint (same SHA-256-prefix scheme).
-function secretFingerprint(secret: string): string {
-  return createHash('sha256').update(secret).digest('hex').slice(0, 12);
-}
-
 /**
  * Mint a compact, stateless access token proving the bearer may view `projectId`
  * until it expires. Throws if no signing secret is configured.
@@ -70,11 +61,5 @@ export function signAccessToken(input: { projectId: string; email: string }): st
     e: Math.floor(Date.now() / 1000) + ACCESS_TOKEN_TTL_SECONDS,
   };
   const body = Buffer.from(JSON.stringify(payload), 'utf-8').toString('base64url');
-  console.log('[access-debug] minted token', {
-    projectId: payload.p,
-    email: payload.s,
-    expiry: payload.e,
-    dashboardSecretFingerprint: secretFingerprint(secret),
-  });
   return `${body}.${sign(body, secret)}`;
 }

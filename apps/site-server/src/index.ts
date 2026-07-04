@@ -223,15 +223,6 @@ async function handleAccessGrant(request: Request, env: Env, url: URL): Promise<
   if (!resolved) return text('not found', 404);
 
   const token = url.searchParams.get('token');
-  // TEMP DEBUG (remove once the share-access 403 is root-caused): confirm the
-  // resolver's subdomain->project mapping is what we expect before touching
-  // the token at all.
-  console.log('[access-debug] handshake', {
-    subdomain,
-    resolvedId: resolved.id,
-    resolvedVisibility: resolved.visibility,
-    hasToken: !!token,
-  });
   if (!(await verifyAccessToken(env.HOSTLEAF_ACCESS_SECRET, token, resolved.id))) {
     return text('forbidden', 403);
   }
