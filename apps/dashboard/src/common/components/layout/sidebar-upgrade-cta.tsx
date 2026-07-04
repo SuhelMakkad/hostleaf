@@ -1,9 +1,8 @@
 'use client';
 
-import { SidebarMenuButton, SidebarMenuItem, useSidebar } from '@workspace/ui/components/sidebar';
 import { Sparkles } from 'lucide-react';
-import Link from 'next/link';
 import { usePlan } from '@/hooks/use-plan';
+import { SidebarNavLink } from '@/components/layout/sidebar-nav-link';
 import { routes } from '@/constants/routes';
 
 /**
@@ -14,20 +13,15 @@ import { routes } from '@/constants/routes';
  */
 export function SidebarUpgradeCta() {
   const { plan, isPending } = usePlan();
-  const { setOpenMobile } = useSidebar();
 
   if (isPending || plan !== 'free') return null;
 
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        render={<Link href={routes.billing} />}
-        tooltip="Upgrade your plan"
-        onClick={() => setOpenMobile(false)}
-      >
-        <Sparkles />
-        <span>Upgrade plan</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
+    <SidebarNavLink
+      href={routes.billing}
+      label="Upgrade plan"
+      icon={Sparkles}
+      tooltip="Upgrade your plan"
+    />
   );
 }

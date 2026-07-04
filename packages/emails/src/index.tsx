@@ -41,5 +41,9 @@ export type AccessRequestedEmailParams = {
 export const renderAccessRequestedEmail = async (params: AccessRequestedEmailParams) => {
   const element = <AccessRequestedEmail {...params} />;
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
-  return { subject: `${params.requesterEmail} requested access to ${params.projectName}`, html, text };
+  return {
+    subject: `${params.requesterEmail} requested access to ${params.projectName}`,
+    html,
+    text,
+  };
 };

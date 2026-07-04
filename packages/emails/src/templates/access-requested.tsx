@@ -36,8 +36,8 @@ export const AccessRequestedEmail = ({
     </Section>
 
     <Text className="text-muted m-0 text-[13px] leading-5">
-      Approve or reject this request from your requests page. Approving lets them view the site
-      with that email address.
+      Approve or reject this request from your requests page. Approving lets them view the site with
+      that email address.
     </Text>
   </EmailLayout>
 );

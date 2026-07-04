@@ -15,21 +15,20 @@ import {
   SidebarRail,
   useSidebar,
 } from '@workspace/ui/components/sidebar';
-import { Plug2, Terminal } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { navigationGroups } from '@/components/layout/navigation-config';
+import { footerNavItems, navigationGroups } from '@/components/layout/navigation-config';
 import { RecentProjects } from '@/components/layout/recent-projects';
+import { SidebarAccessRequestsItem } from '@/components/layout/sidebar-access-requests-item';
+import { SidebarNavLink } from '@/components/layout/sidebar-nav-link';
 import { SidebarUpgradeCta } from '@/components/layout/sidebar-upgrade-cta';
 import { SidebarUser } from '@/components/layout/sidebar-user';
 import { useTRPC } from '@/components/providers/trpc';
 import { BRAND_NAME } from '@/constants/brand';
 import { routes } from '@/constants/routes';
-import { isActivePath } from '@/utils/nav-active';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
   const trpc = useTRPC();
   const { data: me } = useQuery(trpc.auth.me.queryOptions());
@@ -74,17 +73,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton
-                      render={<Link href={item.href} />}
-                      isActive={isActivePath(pathname, item.activePatterns)}
-                      tooltip={item.label}
-                      onClick={() => setOpenMobile(false)}
-                    >
-                      <item.icon />
-                      <span>{item.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  <SidebarNavLink
+                    key={item.id}
+                    href={item.href}
+                    label={item.label}
+                    icon={item.icon}
+                    activePatterns={item.activePatterns}
+                  />
                 ))}
               </SidebarMenu>
             </SidebarGroupContent>
@@ -96,17 +91,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
       <SidebarFooter>
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={<Link href={routes.mcp} />}
-              isActive={isActivePath(pathname, [routes.mcp])}
-              tooltip="MCP server"
-              onClick={() => setOpenMobile(false)}
-            >
-              <Plug2 />
-              <span>MCP server</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <SidebarAccessRequestsItem />
+
+          {footerNavItems.map((item) => (
+            <SidebarNavLink
+              key={item.id}
+              href={item.href}
+              label={item.label}
+              icon={item.icon}
+              activePatterns={item.activePatterns}
+            />
+          ))}
 
           <SidebarUpgradeCta />
         </SidebarMenu>

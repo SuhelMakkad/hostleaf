@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, CreditCard, FolderGit2, Gauge, Inbox, Tags, UserRound } from 'lucide-react';
+import { BarChart3, CreditCard, FolderGit2, Gauge, Plug2, Tags, UserRound } from 'lucide-react';
 import { routes } from '@/constants/routes';
 
 export interface NavItem {
@@ -43,13 +43,6 @@ export const navigationGroups: NavGroup[] = [
         activePatterns: [routes.labels, '/labels/*'],
       },
       {
-        id: 'requests',
-        label: 'Access requests',
-        href: routes.requests,
-        icon: Inbox,
-        activePatterns: [routes.requests, '/requests/*'],
-      },
-      {
         id: 'admin',
         label: 'Admin',
         href: routes.admin,
@@ -85,5 +78,15 @@ export const navigationGroups: NavGroup[] = [
         activePatterns: [routes.profile, '/profile/*'],
       },
     ],
+  },
+];
+
+export const footerNavItems: NavItem[] = [
+  {
+    id: 'mcp',
+    label: 'MCP Server',
+    href: routes.mcp,
+    icon: Plug2,
+    activePatterns: [routes.mcp],
   },
 ];
