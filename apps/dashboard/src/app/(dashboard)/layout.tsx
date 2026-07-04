@@ -1,5 +1,8 @@
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { DashboardLayout } from '@/components/layout/dashboard-layout';
+import { getPageMetaData } from '@/utils/seo';
+
+export const metadata = getPageMetaData({ noindex: true });
 
 /**
  * Layout for the authenticated dashboard (sidebar + header chrome). `AuthGuard`

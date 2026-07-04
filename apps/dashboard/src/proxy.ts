@@ -47,9 +47,11 @@ export const config = {
   // Skip Next internals, static assets, the API routes (tRPC + uploads + MCP,
   // which guard themselves), the OAuth callback (`/auth/callback`, which sets the
   // session), the health endpoint, the /access handshake (which guards itself so
-  // a logged-out viewer keeps its `next` target), and the `.well-known/*` OAuth
-  // metadata (MCP clients must reach it unauthenticated to discover AuthKit).
+  // a logged-out viewer keeps its `next` target), the `.well-known/*` OAuth
+  // metadata (MCP clients must reach it unauthenticated to discover AuthKit), and
+  // the SEO metadata routes (crawlers have no session cookie and must not be
+  // bounced to /login).
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon|healthz|access|auth/callback|\\.well-known).*)',
+    '/((?!api|_next/static|_next/image|favicon|healthz|access|auth/callback|robots\\.txt|sitemap\\.xml|opengraph-image|\\.well-known).*)',
   ],
 };

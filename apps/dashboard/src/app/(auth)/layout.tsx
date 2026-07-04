@@ -2,6 +2,9 @@ import { Bot, Globe, Terminal, Zap } from 'lucide-react';
 import { ModeToggle } from '@/components/theme-toggle';
 import { BRAND_NAME } from '@/constants/brand';
 import { cn } from '@/utils/cn';
+import { getPageMetaData } from '@/utils/seo';
+
+export const metadata = getPageMetaData({ noindex: true });
 
 /** Product highlights shown on the brand panel of the auth split-screen. */
 const HIGHLIGHTS = [

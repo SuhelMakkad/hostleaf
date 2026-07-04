@@ -1,10 +1,39 @@
+import type { Metadata } from 'next';
 import { LandingPage } from '@/modules/marketing';
-import { getPageMetaData } from '@/utils/seo';
+import { getPageMetaData, SEO } from '@/utils/seo';
 
-export const metadata = getPageMetaData({
-  title: 'Hostleaf — Share static sites with a link',
-  description:
-    'Drop an HTML file or folder and Hostleaf gives your team a shareable URL in seconds. Public, private, or invite-only.',
-});
+const title = 'Share static sites with a link';
 
-export default LandingPage;
+export const metadata: Metadata = {
+  ...getPageMetaData({ title, description: SEO.defaultDescription }),
+  alternates: { canonical: '/' },
+  openGraph: {
+    url: '/',
+    title: `${title} | ${SEO.siteName}`,
+    description: SEO.defaultDescription,
+  },
+  twitter: {
+    title: `${title} | ${SEO.siteName}`,
+    description: SEO.defaultDescription,
+  },
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SEO.siteName,
+  url: SEO.siteUrl,
+  description: SEO.defaultDescription,
+};
+
+export default function Page() {
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
+      <LandingPage />
+    </>
+  );
+}
