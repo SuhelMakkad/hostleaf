@@ -7,6 +7,7 @@ import { FolderUp, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRef, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
+import { trackSitePublished } from '@/lib/analytics';
 import { cn } from '@/utils/cn';
 
 interface PickedFile {
@@ -80,6 +81,7 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
 
       await queryClient.invalidateQueries(trpc.project.files.queryFilter({ id: projectId }));
       toast.success(`Uploaded ${items.length} file${items.length === 1 ? '' : 's'}.`);
+      trackSitePublished(projectId, items.length);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
     } finally {

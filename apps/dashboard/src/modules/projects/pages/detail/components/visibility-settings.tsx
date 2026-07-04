@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { trackShareAdded, trackShareRemoved, trackVisibilityChanged } from '@/lib/analytics';
 import { minimumPlanFor, PLAN_LABELS, type PlanLimits } from '@/lib/plan-limits';
 import type { Visibility } from '@/server/db/schema';
 
@@ -65,11 +66,13 @@ export function VisibilitySettings({
 
   const setVisibility = useMutation(
     trpc.project.setVisibility.mutationOptions({
-      onSuccess: () =>
-        Promise.all([
+      onSuccess: (_data, variables) => {
+        trackVisibilityChanged(project.id, variables.visibility);
+        return Promise.all([
           queryClient.invalidateQueries(trpc.project.byId.queryFilter({ id: project.id })),
           queryClient.invalidateQueries(trpc.project.list.queryFilter()),
-        ]),
+        ]);
+      },
       onError: (error) => toast.error(error.message),
     })
   );
@@ -150,6 +153,7 @@ function ShareList({ projectId }: { projectId: string }) {
     trpc.project.addShare.mutationOptions({
       onSuccess: async () => {
         setEmail('');
+        trackShareAdded(projectId);
         await invalidate();
       },
       onError: (error) => toast.error(error.message),
@@ -158,7 +162,10 @@ function ShareList({ projectId }: { projectId: string }) {
 
   const removeShare = useMutation(
     trpc.project.removeShare.mutationOptions({
-      onSuccess: invalidate,
+      onSuccess: () => {
+        trackShareRemoved(projectId);
+        return invalidate();
+      },
       onError: (error) => toast.error(error.message),
     })
   );

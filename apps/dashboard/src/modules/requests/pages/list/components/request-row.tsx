@@ -6,6 +6,7 @@ import { Button } from '@workspace/ui/components/button';
 import { Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTRPC } from '@/components/providers/trpc';
+import { trackAccessRequestApproved, trackAccessRequestRejected } from '@/lib/analytics';
 import type { AccessRequestStatus } from '@/server/db/schema';
 import type { AccessRequestWithProject } from '@/server/features/projects';
 import { formatRelativeTime } from '@/utils/format';
@@ -35,6 +36,7 @@ export function RequestRow({ request }: { request: AccessRequestWithProject }) {
     trpc.project.addShare.mutationOptions({
       onSuccess: async () => {
         toast.success(`Approved ${request.email}`);
+        trackAccessRequestApproved(request.projectId);
         await invalidate();
       },
       onError: (error) => toast.error(error.message),
@@ -45,6 +47,7 @@ export function RequestRow({ request }: { request: AccessRequestWithProject }) {
     trpc.project.rejectAccessRequest.mutationOptions({
       onSuccess: async () => {
         toast.success(`Rejected ${request.email}`);
+        trackAccessRequestRejected(request.projectId);
         await invalidate();
       },
       onError: (error) => toast.error(error.message),

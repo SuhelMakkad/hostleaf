@@ -15,6 +15,12 @@ import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTRPC } from '@/components/providers/trpc';
+import {
+  trackBillingPortalOpened,
+  trackCheckoutCancelled,
+  trackCheckoutCompleted,
+  trackCheckoutStarted,
+} from '@/lib/analytics';
 import { PLAN_LABELS, PLAN_SLUGS, type PlanSlug } from '@/lib/plan-limits';
 import { PLAN_PRICING, PLAN_TAGLINE, planFeatures, type PaidPlan } from '@/lib/pricing-features';
 import { cn } from '@/utils/cn';
@@ -38,16 +44,19 @@ export function BillingPage() {
     if (!status) return;
     if (status === 'success') {
       toast.success('Subscription updated. Welcome aboard!');
+      trackCheckoutCompleted();
       void queryClient.invalidateQueries(trpc.billing.getSubscription.queryFilter());
     } else if (status === 'cancelled') {
       toast('Checkout cancelled.');
+      trackCheckoutCancelled();
     }
     router.replace('/billing');
   }, [searchParams, router, queryClient, trpc]);
 
   const checkout = useMutation(
     trpc.billing.createCheckoutSession.mutationOptions({
-      onSuccess: ({ url }) => {
+      onSuccess: ({ url }, variables) => {
+        trackCheckoutStarted(variables.plan, variables.cadence);
         window.location.assign(url);
       },
     })
@@ -55,6 +64,7 @@ export function BillingPage() {
   const portal = useMutation(
     trpc.billing.createPortalSession.mutationOptions({
       onSuccess: ({ url }) => {
+        trackBillingPortalOpened();
         window.location.assign(url);
       },
     })

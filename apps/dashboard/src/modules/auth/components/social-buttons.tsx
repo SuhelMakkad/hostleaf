@@ -3,6 +3,7 @@
 import { Icon } from '@iconify/react';
 import { Button } from '@workspace/ui/components/button';
 import { useState, useTransition } from 'react';
+import { trackLoginStarted } from '@/lib/analytics';
 import { startLogin } from '@/modules/auth/actions';
 
 type Provider = 'google' | 'github';
@@ -19,6 +20,7 @@ export function SocialButtons() {
 
   const signIn = (provider: Provider) => {
     setActive(provider);
+    trackLoginStarted(provider);
     const next = new URLSearchParams(window.location.search).get('next') ?? undefined;
     startTransition(() => {
       void startLogin(provider, next);

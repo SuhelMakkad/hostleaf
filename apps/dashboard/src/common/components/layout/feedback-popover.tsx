@@ -23,6 +23,7 @@ import { MessageSquare } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
+import { trackFeedbackSubmitted } from '@/lib/analytics';
 
 // Mirrors FEEDBACK_TYPES in the DB schema; kept local so the client bundle
 // doesn't pull in the server schema module.
@@ -45,8 +46,9 @@ export function FeedbackPopover({ className }: { className?: string }) {
 
   const create = useMutation(
     trpc.feedback.create.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (_data, variables) => {
         toast.success('Thanks for the feedback!');
+        trackFeedbackSubmitted(variables.type);
         setOpen(false);
         reset();
       },

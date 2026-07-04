@@ -3,6 +3,7 @@ import { AppSidebar } from '@/components/layout/app-sidebar';
 import { Breadcrumbs } from '@/components/layout/breadcrumbs';
 import { FeedbackPopover } from '@/components/layout/feedback-popover';
 import { LogoutButton } from '@/components/layout/logout-button';
+import { WelcomeEvent } from '@/components/layout/welcome-event';
 import { ModeToggle } from '@/components/theme-toggle';
 
 /**
@@ -12,6 +13,7 @@ import { ModeToggle } from '@/components/theme-toggle';
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
+      <WelcomeEvent />
       <AppSidebar />
       <SidebarInset className="min-h-dvh">
         <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur">

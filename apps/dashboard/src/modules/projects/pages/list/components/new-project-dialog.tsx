@@ -21,6 +21,7 @@ import { useRouter } from 'next/navigation';
 import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { trackProjectCreated } from '@/lib/analytics';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
@@ -78,7 +79,10 @@ export function NewProjectDialog({ className }: { className?: string }) {
         toast.success(`Created “${project?.name}”.`);
         setOpen(false);
         reset();
-        if (project) router.push(routes.project(project.id));
+        if (project) {
+          trackProjectCreated(project.id);
+          router.push(routes.project(project.id));
+        }
       },
       onError: (error) => toast.error(error.message),
     })
