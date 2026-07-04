@@ -10,3 +10,6 @@
 pnpm-lock.yaml
 **/*.log
 apps/dashboard/next-env.d.ts
+
+# Hostile-HTML fixture: intentionally omits closing tags, prettier would repair them
+packages/comments-widget/playground/edge.html

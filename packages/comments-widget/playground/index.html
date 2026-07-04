@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Comments playground — landing</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Georgia, serif;
+        color: #222;
+      }
+      header {
+        background: #0e3b2e;
+        color: #fff;
+        padding: 96px 24px;
+        text-align: center;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        max-width: 960px;
+        margin: 48px auto;
+        padding: 0 24px;
+      }
+      .card {
+        border: 1px solid #ddd;
+        border-radius: 12px;
+        padding: 20px;
+      }
+      section.features {
+        max-width: 720px;
+        margin: 64px auto;
+        padding: 0 24px;
+      }
+      footer {
+        background: #f4f4f0;
+        padding: 40px 24px;
+        text-align: center;
+        margin-top: 96px;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="hero">
+      <h1>Leafy Landing</h1>
+      <p>A pretend product page for dropping comment pins on.</p>
+      <button>Get started</button>
+    </header>
+
+    <div class="cards">
+      <div class="card" data-testid="card-pricing">
+        <h3>Pricing</h3>
+        <p>Free forever, until it isn't.</p>
+      </div>
+      <div class="card" data-testid="card-docs">
+        <h3>Docs</h3>
+        <p>Read the fine manual.</p>
+      </div>
+      <div class="card">
+        <h3>No test id here</h3>
+        <p>This card only has an nth-of-type path.</p>
+      </div>
+      <div class="card">
+        <h3>Another anonymous card</h3>
+        <p>Same class, same tag — selector must disambiguate.</p>
+      </div>
+    </div>
+
+    <section class="features">
+      <h2>Deeply nested content</h2>
+      <div>
+        <div>
+          <ul>
+            <li>First feature</li>
+            <li>Second feature <strong>with bold text</strong></li>
+            <li>Third feature</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <small>© Leafy Landing — playground page</small>
+    </footer>
+
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

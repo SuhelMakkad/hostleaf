@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Comments playground — hostile page</title>
+    <style>
+      /* Aggressive global CSS: the widget's shadow DOM must shrug this off. */
+      * {
+        border: 1px dotted rgba(255, 0, 0, 0.2) !important;
+        font-family: 'Comic Sans MS', cursive !important;
+      }
+      div {
+        background: rgba(255, 255, 0, 0.06);
+      }
+      button {
+        background: hotpink;
+        transform: rotate(-1deg);
+      }
+      body {
+        margin: 40px;
+      }
+    </style>
+    <script>
+      // Reflowing content: the pins layer must reposition when layout changes.
+      setInterval(() => {
+        const el = document.getElementById('grower');
+        if (el) el.style.height = el.style.height === '200px' ? '60px' : '200px';
+      }, 3000);
+    </script>
+  </head>
+  <body>
+    <h1>Hostile fixtures</h1>
+    <p>
+      This page has duplicated ids, global CSS resets, reflowing elements — and no closing body/html
+      tags.
+    </p>
+
+    <!-- Duplicate ids: buildSelector must not trust #dup. -->
+    <div id="dup">First element with id="dup"</div>
+    <div id="dup">Second element with id="dup" — pin me and reload</div>
+
+    <div id="grower" style="height: 60px; transition: height 0.4s; background: #cfe8cf">
+      I change height every 3 seconds — pins below me must follow.
+    </div>
+
+    <p>A paragraph below the grower. Drop a pin on me and watch it track the reflow.</p>
+
+    <button>hotpink rotated button</button>
+
+    <p>
+      The page also omits its closing tags, mimicking hand-written HTML that the injector must
+      handle when the real HTMLRewriter appends the widget script at document end.
+    </p>
+
+    <script type="module" src="/main.ts"></script>
