@@ -3,8 +3,10 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import { ColorThemeScript } from '@/components/providers/color-theme';
 import { GlobalProviders } from '@/components/providers/global';
 import './globals.css';
+import { GoogleAnalytics } from '@next/third-parties/google';
 import { BRAND_NAME } from '@/constants/brand';
 import { cn } from '@/utils/cn';
+import { env } from '@/utils/env';
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
@@ -35,6 +37,7 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <GlobalProviders>{children}</GlobalProviders>
       </body>
+      {env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={env.NEXT_PUBLIC_GA_ID} />}
     </html>
   );
 }

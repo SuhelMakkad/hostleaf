@@ -110,9 +110,14 @@ export const env = createEnv({
     //   local:      localhost:8787   (site-server Worker via wrangler dev)
     //   production: hostleaf.cloud
     NEXT_PUBLIC_SITE_HOST: z.string().min(1),
+    NEXT_PUBLIC_GA_ID: z
+      .string()
+      .regex(/^G-[A-Z0-9]+$/)
+      .optional(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_SITE_HOST: process.env.NEXT_PUBLIC_SITE_HOST,
+    NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
   },
 });
