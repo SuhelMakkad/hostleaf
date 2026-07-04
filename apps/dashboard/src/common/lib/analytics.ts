@@ -1,5 +1,5 @@
-import { env } from '@/utils/env';
 import { sendGAEvent } from '@next/third-parties/google';
+import { env } from '@/utils/env';
 
 /**
  * Named GA4 event helpers, kept in one place so the event taxonomy is
