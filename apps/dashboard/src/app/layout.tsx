@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { GlobalScript } from '@/components/global-script';
 import { ColorThemeScript } from '@/components/providers/color-theme';
 import { GlobalProviders } from '@/components/providers/global';
-import './globals.css';
-import { GoogleAnalytics } from '@next/third-parties/google';
-import { GlobalScript } from '@/components/global-script';
 import { cn } from '@/utils/cn';
-import { env } from '@/utils/env';
 import { SEO } from '@/utils/seo';
+import './globals.css';
 
 const geistSans = Geist({ subsets: ['latin'], variable: '--font-sans' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
@@ -30,6 +28,9 @@ export const metadata: Metadata = {
     description: SEO.defaultDescription,
   },
   robots: { index: true, follow: true },
+  verification: {
+    other: { 'facebook-domain-verification': 'bi2hnkjonnk1dayhueh868gwqm1605' },
+  },
 };
 
 export default function RootLayout({
@@ -54,7 +55,6 @@ export default function RootLayout({
       <body className="flex min-h-full flex-col bg-background text-foreground">
         <GlobalProviders>{children}</GlobalProviders>
       </body>
-      {env.NEXT_PUBLIC_GA_ID && <GoogleAnalytics gaId={env.NEXT_PUBLIC_GA_ID} />}
     </html>
   );
 }

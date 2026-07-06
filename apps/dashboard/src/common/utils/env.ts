@@ -114,10 +114,16 @@ export const env = createEnv({
       .string()
       .regex(/^G-[A-Z0-9]+$/)
       .optional(),
+    // Meta (Facebook) Pixel id — numeric. Optional; ad tracking is skipped when unset.
+    NEXT_PUBLIC_META_PIXEL_ID: z
+      .string()
+      .regex(/^\d+$/)
+      .optional(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_SITE_HOST: process.env.NEXT_PUBLIC_SITE_HOST,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
+    NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
   },
 });

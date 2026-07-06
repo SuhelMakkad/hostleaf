@@ -1,4 +1,5 @@
 import { sendGAEvent } from '@next/third-parties/google';
+import { metaPixelTrack } from '@/lib/meta-pixel';
 import { env } from '@/utils/env';
 
 /**
@@ -20,6 +21,8 @@ export function trackLoginStarted(provider: 'google' | 'github'): void {
 
 export function trackSignUp(): void {
   track('sign_up');
+  // Signup is also the Meta ads conversion event campaigns optimize toward.
+  metaPixelTrack('CompleteRegistration');
 }
 
 export function trackProjectCreated(projectId: string): void {
