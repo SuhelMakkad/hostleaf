@@ -4,6 +4,7 @@ import { ColorThemeScript } from '@/components/providers/color-theme';
 import { GlobalProviders } from '@/components/providers/global';
 import './globals.css';
 import { GoogleAnalytics } from '@next/third-parties/google';
+import { GlobalScript } from '@/components/global-script';
 import { cn } from '@/utils/cn';
 import { env } from '@/utils/env';
 import { SEO } from '@/utils/seo';
@@ -47,6 +48,7 @@ export default function RootLayout({
       )}
     >
       <head>
+        <GlobalScript />
         <ColorThemeScript />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
