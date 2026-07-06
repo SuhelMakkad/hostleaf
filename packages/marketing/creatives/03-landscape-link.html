@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hostleaf ad — landscape 1.91:1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #0b090d;
+        --fg: #fafafa;
+        --muted: #a69faa;
+        --faint: #6f6875;
+        --primary: #9600f1;
+        --primary-light: #c96cff;
+        --primary-lighter: #dea5ff;
+        --ring: #b635ff;
+        --live: #28c840;
+        --sans: 'Geist', system-ui, sans-serif;
+        --mono: 'Geist Mono', ui-monospace, monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        background: #050406;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+      }
+
+      .ad {
+        position: relative;
+        width: 1200px;
+        height: 628px;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(--sans);
+        display: flex;
+      }
+      .ad::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image:
+          linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+        background-size: 44px 44px;
+      }
+      .ad::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 92% 8%, rgba(150, 0, 241, 0.34), transparent 46%),
+          radial-gradient(circle at 30% 60%, transparent 55%, rgba(11, 9, 13, 0.85) 100%);
+      }
+      .ad > * {
+        position: relative;
+        z-index: 1;
+      }
+
+      .left {
+        width: 610px;
+        padding: 56px 0 54px 64px;
+        display: flex;
+        flex-direction: column;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+      }
+      .mark {
+        width: 46px;
+        height: 46px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, var(--ring), var(--primary));
+        box-shadow: 0 0 26px rgba(150, 0, 241, 0.55);
+      }
+      .wordmark {
+        font-size: 30px;
+        font-weight: 600;
+        letter-spacing: -0.5px;
+      }
+      .wordmark .u {
+        color: var(--primary-light);
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 40px;
+        font-family: var(--mono);
+      }
+      .eyebrow .dollar {
+        color: var(--ring);
+        font-size: 18px;
+      }
+      .eyebrow .label {
+        font-size: 15px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--primary-light);
+      }
+
+      .headline {
+        margin-top: 16px;
+        font-weight: 600;
+        font-size: 54px;
+        line-height: 1.06;
+        letter-spacing: -2px;
+      }
+      .headline .accent {
+        color: var(--primary-light);
+      }
+      .sub {
+        margin-top: 20px;
+        font-size: 21px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 480px;
+      }
+
+      .foot {
+        margin-top: auto;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px 27px;
+        border-radius: 13px;
+        font-size: 23px;
+        font-weight: 600;
+        color: #fff;
+        background: linear-gradient(135deg, var(--ring), var(--primary));
+        box-shadow: 0 12px 34px rgba(150, 0, 241, 0.4);
+      }
+      .host {
+        font-family: var(--mono);
+        font-size: 20px;
+        color: var(--muted);
+      }
+
+      /* right — floating AI chat, cropped like the OG image */
+      .right {
+        position: relative;
+        flex: 1;
+      }
+      .chat {
+        position: absolute;
+        top: 74px;
+        left: 16px;
+        right: -56px;
+        border-radius: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background: rgba(22, 16, 25, 0.94);
+        overflow: hidden;
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.55),
+          0 0 80px rgba(150, 0, 241, 0.24);
+      }
+      .chat-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 22px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .assistant {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, var(--ring), var(--primary));
+        box-shadow: 0 0 20px rgba(150, 0, 241, 0.5);
+      }
+      .who {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .connected {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 15px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        font-family: var(--mono);
+        font-size: 15px;
+        color: var(--muted);
+      }
+      .cdot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--live);
+        box-shadow: 0 0 9px rgba(40, 200, 64, 0.9);
+      }
+      .connected .mcp {
+        color: var(--primary-light);
+      }
+
+      .chat-body {
+        padding: 22px 24px 26px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .msg {
+        display: flex;
+      }
+      .msg.user {
+        justify-content: flex-end;
+      }
+      .bubble {
+        max-width: 84%;
+        padding: 15px 20px;
+        font-size: 21px;
+        line-height: 1.32;
+      }
+      .user .bubble {
+        background: linear-gradient(135deg, rgba(150, 0, 241, 0.92), rgba(150, 0, 241, 0.66));
+        color: #fff;
+        border-radius: 18px;
+        border-bottom-right-radius: 6px;
+      }
+      .agent .bubble {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        color: var(--fg);
+        border-radius: 18px;
+        border-bottom-left-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .tool {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        align-self: flex-start;
+        padding: 9px 14px;
+        border-radius: 11px;
+        background: rgba(150, 0, 241, 0.16);
+        border: 1px solid rgba(182, 53, 255, 0.42);
+        font-family: var(--mono);
+        font-size: 16px;
+        color: var(--primary-lighter);
+      }
+      .tool .mark-sm {
+        width: 23px;
+        height: 23px;
+        border-radius: 7px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, var(--ring), var(--primary));
+      }
+      .tool .act {
+        color: var(--muted);
+      }
+      .result {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-family: var(--mono);
+      }
+      .live-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        background: var(--live);
+        box-shadow: 0 0 13px rgba(40, 200, 64, 0.9);
+      }
+      .live-label {
+        color: var(--live);
+        font-size: 20px;
+      }
+      .url-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 16px;
+        border-radius: 11px;
+        font-size: 20px;
+        background: rgba(150, 0, 241, 0.16);
+        border: 1px solid rgba(182, 53, 255, 0.5);
+        color: var(--primary-lighter);
+        font-weight: 500;
+      }
+      svg {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ad">
+      <div class="left">
+        <div class="brand">
+          <div class="mark">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+          </div>
+          <div class="wordmark">Hostleaf<span class="u">_</span></div>
+        </div>
+        <div class="eyebrow"><span class="label">static site hosting</span></div>
+        <h1 class="headline">
+          From HTML file<br />to a link your<br />team can <span class="accent">open.</span>
+        </h1>
+        <p class="sub">
+          Ask your AI agent to host it — over MCP, Hostleaf returns a shareable URL in seconds.
+        </p>
+        <div class="foot">
+          <div class="cta">
+            Start free
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#fff"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 12h14" />
+              <path d="m13 6 6 6-6 6" />
+            </svg>
+          </div>
+          <div class="host">hostleaf.cloud</div>
+        </div>
+      </div>
+      <div class="right">
+        <div class="chat">
+          <div class="chat-head">
+            <div class="assistant">
+              <span class="who">AI Assistant</span>
+            </div>
+            <div class="connected">
+              <span class="cdot"></span>Hostleaf<span class="mcp">·MCP</span>
+            </div>
+          </div>
+          <div class="chat-body">
+            <div class="msg user">
+              <div class="bubble">Host this folder on Hostleaf and send me a link</div>
+            </div>
+            <div class="msg agent">
+              <div class="bubble">
+                <div class="tool">
+                  <span class="mark-sm"
+                    ><svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#fff"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <polyline points="4 17 10 11 4 5" />
+                      <line x1="12" y1="19" x2="20" y2="19" /></svg
+                  ></span>
+                  Hostleaf<span class="act">create_project · upload</span>
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#c96cff"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </div>
+                <div class="result">
+                  <span class="live-dot"></span><span class="live-label">live</span>
+                  <span class="url-chip"
+                    ><svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#c96cff"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+                      <path d="M2 12h20" /></svg
+                    >https://demo.hostleaf.cloud</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

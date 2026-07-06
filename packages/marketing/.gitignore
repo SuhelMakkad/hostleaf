@@ -1,0 +1,5 @@
+# Generated ad exports (produced by generate-images.mjs)
+images/
+
+# Local tooling for the generator script
+node_modules/
