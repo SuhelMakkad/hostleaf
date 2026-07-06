@@ -28,6 +28,9 @@ export const ADMIN_PERMISSION = 'admin';
 /** WorkOS user-metadata keys we own. */
 const ROLE_KEY = 'role';
 const SUSPENDED_KEY = 'suspended';
+// Set to 'true' on a user's first successful login. Its absence is how we tell a
+// brand-new account from a returning one, since WorkOS exposes no new-user flag.
+const ONBOARDED_KEY = 'isOnboarded';
 export type UserRole = 'admin' | 'member';
 
 /** Host-only sealed-session cookie. Never shared across subdomains (PRD §8). */
@@ -97,9 +100,12 @@ export function getAuthorizationUrl(provider: AuthProvider, state?: string): str
 /**
  * Finish the OAuth flow: exchange the code for a sealed session and set the
  * host-only cookie. Rejects suspended users (`SuspendedError`). Returns the
- * authenticated user.
+ * authenticated user plus `isNewUser` — true on the account's first-ever login,
+ * so the caller can fire the one-time `sign_up` analytics event.
  */
-export async function completeLogin(code: string): Promise<SessionUser> {
+export async function completeLogin(
+  code: string,
+): Promise<{ user: SessionUser; isNewUser: boolean }> {
   const auth = await workos.userManagement.authenticateWithCode({
     code,
     session: { sealSession: true, cookiePassword: env.WORKOS_COOKIE_PASSWORD },
@@ -111,10 +117,27 @@ export async function completeLogin(code: string): Promise<SessionUser> {
     throw new Error('WorkOS did not return a sealed session — check session config.');
   }
 
+  // First login iff we haven't stamped the onboarded marker yet. Stamp it now so
+  // the next login reads it back and skips — exact-once, immune to request
+  // latency (unlike a createdAt time window).
+  const isNewUser = auth.user.metadata?.[ONBOARDED_KEY] !== 'true';
+  if (isNewUser) {
+    try {
+      await workos.userManagement.updateUser({
+        userId: auth.user.id,
+        metadata: { [ONBOARDED_KEY]: 'true' },
+      });
+    } catch (err) {
+      // Never block sign-in on the marker write — re-greeting a user is far
+      // better than a failed login. Worst case it retries on the next login.
+      console.error('[auth] failed to mark user onboarded', err);
+    }
+  }
+
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, auth.sealedSession, cookieOptions);
 
-  return toSessionUser(auth.user);
+  return { user: toSessionUser(auth.user), isNewUser };
 }
 
 /**

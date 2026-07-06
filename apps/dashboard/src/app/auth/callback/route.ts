@@ -20,11 +20,6 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
-// WorkOS doesn't expose an "is this a new user" flag, so a fresh account's
-// `createdAt` sits within a few seconds of `completeLogin` returning. Anything
-// wider risks misclassifying a returning user as a signup.
-const NEW_USER_WINDOW_MS = 15_000;
-
 /** Append `welcome=1` to a same-site path so the dashboard fires `sign_up` once. */
 function withWelcomeParam(path: string): string {
   const url = new URL(path, 'http://localhost');
@@ -38,9 +33,9 @@ export async function GET(req: NextRequest): Promise<never> {
 
   if (!code) redirect(routes.login);
 
-  let user: Awaited<ReturnType<typeof completeLogin>>;
+  let result: Awaited<ReturnType<typeof completeLogin>>;
   try {
-    user = await completeLogin(code);
+    result = await completeLogin(code);
   } catch (error) {
     if (error instanceof SuspendedError) {
       redirect(`${routes.login}?error=suspended`);
@@ -49,6 +44,5 @@ export async function GET(req: NextRequest): Promise<never> {
     redirect(`${routes.login}?error=auth_failed`);
   }
 
-  const isNewUser = Date.now() - new Date(user.createdAt).getTime() < NEW_USER_WINDOW_MS;
-  redirect(isNewUser ? withWelcomeParam(next) : next);
+  redirect(result.isNewUser ? withWelcomeParam(next) : next);
 }
