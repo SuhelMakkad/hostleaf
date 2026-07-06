@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { parseAsString, useQueryState } from 'nuqs';
+import { useEffect, useEffectEvent } from 'react';
 import { trackSignUp } from '@/lib/analytics';
 
 /**
@@ -10,18 +10,17 @@ import { trackSignUp } from '@/lib/analytics';
  * strips the param so it doesn't refire on refresh/back navigation.
  */
 export function WelcomeEvent() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const [welcome, setWelcome] = useQueryState('welcome', parseAsString.withDefault(''));
+
+  const handleWelcome = useEffectEvent(() => {
+    if (welcome !== '1') return;
+    trackSignUp();
+    setWelcome('');
+  });
 
   useEffect(() => {
-    if (searchParams.get('welcome') !== '1') return;
-    trackSignUp();
-    const params = new URLSearchParams(searchParams);
-    params.delete('welcome');
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname);
-  }, [searchParams, router, pathname]);
+    handleWelcome();
+  }, [welcome]);
 
   return null;
 }
