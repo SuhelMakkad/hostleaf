@@ -1,8 +1,8 @@
-# Previews
+# HOSTLEAF
 
 Internal static-site hosting — an internal Vercel/GitHub-Pages alternative. PMs
 and designers upload static files and get a shareable URL
-`https://<id>.previews.hostleaf.cloud`. See [docs/PRD.md](docs/PRD.md) for the
+`https://<id>.hostleaf.cloud`. See [docs/PRD.md](docs/PRD.md) for the
 full design.
 
 Two apps in a pnpm monorepo:
@@ -11,15 +11,15 @@ Two apps in a pnpm monorepo:
   issues presigned upload URLs to Cloudflare R2, lists/deletes files. Metadata in
   Postgres (Neon in production). Hosted on Vercel.
 - **`apps/site-server`** — a Cloudflare Worker that streams the hosted sites from
-  R2, one project per `<id>` subdomain, on `*.previews.hostleaf.cloud`.
+  R2, one project per `<id>` subdomain, on `*.hostleaf.cloud`.
 
 ## Architecture
 
 ```text
-Browser ─► previews.hostleaf.cloud ──────────► Vercel: dashboard (Next.js)
+Browser ─► hostleaf.cloud ──────────► Vercel: dashboard (Next.js)
         │                                          │  S3 client ──► R2 (writes / presign)
         │                                          └─ node-postgres ──► Neon
-        └─► *.previews.hostleaf.cloud ─► Worker ─► site-server (R2 reads, access tokens,
+        └─► *.hostleaf.cloud ─► Worker ─► site-server (R2 reads, access tokens,
                                                    traffic, KV resolver cache, edge cache)
 ```
 
@@ -50,7 +50,7 @@ run on the host for fast iteration.
 ```bash
 pnpm install
 
-# 1. Backing infra: Postgres + MinIO (creates the `previews` bucket, waits)
+# 1. Backing infra: Postgres + MinIO (creates the `hostleaf` bucket, waits)
 pnpm infra:up
 
 # 2. Configure env
@@ -71,7 +71,7 @@ pnpm dev                 # Next.js dashboard on http://localhost:3000
 
 Open <http://test.localhost:8787> to see the seeded site, and
 <http://localhost:3000> for the dashboard. The MinIO console is at
-<http://localhost:9001> (`previews` / `previews-secret`).
+<http://localhost:9001> (`hostleaf` / `hostleaf-secret`).
 
 ### How the pieces map locally
 
@@ -79,8 +79,8 @@ Open <http://test.localhost:8787> to see the seeded site, and
 | -------------- | -------------------------------------- | ---------------------------------------------------------------------------- |
 | Metadata DB    | Neon (pooled, `sslmode=require`)       | `postgres` container `localhost:5492` (dashboard) / Neon dev branch (Worker) |
 | Object storage | Cloudflare R2 (S3 API)                 | MinIO at `http://localhost:9000` (`STORAGE_ENDPOINT`)                        |
-| Serving layer  | Worker on `*.previews.hostleaf.cloud`  | `wrangler dev` on `*.localhost:8787`                                         |
-| Site URL       | `https://<id>.previews.hostleaf.cloud` | `http://<id>.localhost:8787`                                                 |
+| Serving layer  | Worker on `*.hostleaf.cloud`  | `wrangler dev` on `*.localhost:8787`                                         |
+| Site URL       | `https://<id>.hostleaf.cloud` | `http://<id>.localhost:8787`                                                 |
 
 **Subdomains:** `*.localhost` resolves to `127.0.0.1` in all modern browsers with
 zero setup, so the per-project subdomain model works locally exactly as in
@@ -106,14 +106,14 @@ production. The Worker reads the first Host label as the subdomain.
 
 - **Cloudflare:** create the R2 bucket and a KV namespace, paste the KV id into
   `apps/site-server/wrangler.toml`, set the Worker secrets (`wrangler secret put …`),
-  and `pnpm site-server:deploy`. The route `*.previews.hostleaf.cloud/*` is in
-  `wrangler.toml`; point `previews.hostleaf.cloud` at Vercel.
+  and `pnpm site-server:deploy`. The route `*.hostleaf.cloud/*` is in
+  `wrangler.toml`; point `hostleaf.cloud` at Vercel.
 - **Vercel:** deploy `apps/dashboard` as a Next.js project (root directory
   `apps/dashboard`), set the runtime env (Neon `DATABASE_URL`, R2 `STORAGE_*`,
-  `APP_URL`, secrets), and attach the custom domain `previews.hostleaf.cloud`.
+  `APP_URL`, secrets), and attach the custom domain `hostleaf.cloud`.
 - **Neon:** create the project, run `pnpm db:migrate` against the pooled URL.
 
-The `PREVIEWS_ACCESS_SECRET`/`PREVIEWS_PURGE_TOKEN` on the Worker must equal the
+The `HOSTLEAF_ACCESS_SECRET`/`HOSTLEAF_PURGE_TOKEN` on the Worker must equal the
 dashboard's `SITE_ACCESS_SECRET`/`SITE_SERVER_PURGE_TOKEN`.
 
 ### Notes
