@@ -110,19 +110,21 @@ export const env = createEnv({
     //   local:      localhost:8787   (site-server Worker via wrangler dev)
     //   production: hostleaf.cloud
     NEXT_PUBLIC_SITE_HOST: z.string().min(1),
+    NEXT_PUBLIC_GA_MANUAL_PAGE_VIEWS: z
+      .enum(['true', 'false'])
+      .optional()
+      .transform((value) => value === 'true'),
     NEXT_PUBLIC_GA_ID: z
       .string()
       .regex(/^G-[A-Z0-9]+$/)
       .optional(),
     // Meta (Facebook) Pixel id — numeric. Optional; ad tracking is skipped when unset.
-    NEXT_PUBLIC_META_PIXEL_ID: z
-      .string()
-      .regex(/^\d+$/)
-      .optional(),
+    NEXT_PUBLIC_META_PIXEL_ID: z.string().regex(/^\d+$/).optional(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_APP_ENV: process.env.NEXT_PUBLIC_APP_ENV,
     NEXT_PUBLIC_SITE_HOST: process.env.NEXT_PUBLIC_SITE_HOST,
+    NEXT_PUBLIC_GA_MANUAL_PAGE_VIEWS: process.env.NEXT_PUBLIC_GA_MANUAL_PAGE_VIEWS,
     NEXT_PUBLIC_GA_ID: process.env.NEXT_PUBLIC_GA_ID,
     NEXT_PUBLIC_META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID,
   },

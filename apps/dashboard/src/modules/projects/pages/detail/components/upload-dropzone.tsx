@@ -7,7 +7,7 @@ import { FolderUp, Upload } from 'lucide-react';
 import { toast } from 'sonner';
 import { useRef, useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
-import { trackSitePublished } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { cn } from '@/utils/cn';
 
 interface PickedFile {
@@ -40,27 +40,26 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
    * type / size) and the bytes go straight to the store — never through the
    * dashboard. Finally the edge cache for the new paths is purged.
    */
-  const upload = async (picked: PickedFile[]) => {
-    let items: UploadItem[];
-    try {
-      items = await expandPicked(picked);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not read the upload.');
-      return;
-    }
-    if (items.length === 0) {
-      toast.error('No files found to upload.');
-      return;
-    }
-
+  const upload = async (picked: PickedFile[], method: 'drop' | 'files' | 'folder') => {
+    const started = performance.now();
+    const attributes = {
+      upload_method: method,
+      has_zip: picked.some(({ file, path }) => isZip(file.name, path)),
+    };
+    track('upload_started', attributes);
     setUploading(true);
+    let stage: 'expand' | 'prepare' | 'transfer' = 'expand';
     try {
+      const items = await expandPicked(picked);
+      if (items.length === 0) throw new Error('No files found to upload.');
+      stage = 'prepare';
       // Presigned PUT URLs come back in the same order as the files sent.
       const targets = await createUploadUrls.mutateAsync({
         id: projectId,
         files: items.map((it) => ({ path: it.path, size: it.size })),
       });
 
+      stage = 'transfer';
       await Promise.all(
         targets.map(async (target, i) => {
           const res = await fetch(target.url, {
@@ -74,15 +73,24 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
         })
       );
 
+      track('site_published', {
+        ...attributes,
+        file_count: items.length,
+        has_index: items.some((item) => item.path === 'index.html'),
+        duration_ms: Math.round(performance.now() - started),
+      });
+
       // Best-effort: drop the new paths from the edge cache so they serve fresh.
       await purgeUploads
         .mutateAsync({ id: projectId, paths: targets.map((t) => t.path) })
         .catch(() => {});
 
-      await queryClient.invalidateQueries(trpc.project.files.queryFilter({ id: projectId }));
+      await queryClient
+        .invalidateQueries(trpc.project.files.queryFilter({ id: projectId }))
+        .catch(() => {});
       toast.success(`Uploaded ${items.length} file${items.length === 1 ? '' : 's'}.`);
-      trackSitePublished(projectId, items.length);
     } catch (err) {
+      track('upload_failed', { ...attributes, failure_stage: stage });
       toast.error(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
       setUploading(false);
@@ -93,19 +101,31 @@ export function UploadDropzone({ projectId }: { projectId: string }) {
     e.preventDefault();
     setDragging(false);
     if (uploading) return;
-    const picked = await collectFromDataTransfer(e.dataTransfer);
-    void upload(picked);
+    if (
+      e.dataTransfer.files.length === 0 &&
+      !Array.from(e.dataTransfer.items).some((item) => item.kind === 'file')
+    )
+      return;
+    try {
+      const picked = await collectFromDataTransfer(e.dataTransfer);
+      void upload(picked, 'drop');
+    } catch {
+      const attributes = { upload_method: 'drop', has_zip: false } as const;
+      track('upload_started', attributes);
+      track('upload_failed', { ...attributes, failure_stage: 'read' });
+      toast.error('Could not read the dropped files.');
+    }
   };
 
   const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = e.target.files;
-    if (!list) return;
+    if (!list?.length) return;
     const picked = Array.from(list).map((file) => ({
       file,
       path: relativePathOf(file),
     }));
     e.target.value = ''; // allow re-picking the same files
-    void upload(picked);
+    void upload(picked, e.target === folderInputRef.current ? 'folder' : 'files');
   };
 
   return (

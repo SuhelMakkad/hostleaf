@@ -1,7 +1,7 @@
 import { Button } from '@workspace/ui/components/button';
 import { ArrowRight, Check, Terminal } from 'lucide-react';
-import Link from 'next/link';
 import { MarketingFooter } from '@/modules/marketing/components/marketing-footer';
+import { MarketingLink } from '@/modules/marketing/components/marketing-link';
 import { PricingSection } from '@/modules/marketing/components/pricing-section';
 import { closing, hero, mcpSetup, SITE_HOST } from '@/modules/marketing/pages/landing/content';
 import { AgentSetup } from './_components/agent-setup';
@@ -31,14 +31,17 @@ export const LandingPage = () => {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button className="h-11 px-6 text-sm" render={<Link href={hero.primaryCta.href} />}>
+            <Button
+              className="h-11 px-6 text-sm"
+              render={<MarketingLink placement="hero" href={hero.primaryCta.href} />}
+            >
               {hero.primaryCta.label}
               <ArrowRight className="size-4" />
             </Button>
             <Button
               variant="outline"
               className="h-11 px-6 font-mono text-sm"
-              render={<Link href={hero.secondaryCta.href} />}
+              render={<MarketingLink placement="hero" href={hero.secondaryCta.href} />}
             >
               {hero.secondaryCta.label}
             </Button>
@@ -111,7 +114,10 @@ export const LandingPage = () => {
               {closing.title}
             </h2>
             <p className="mt-3 max-w-md text-sm text-muted-foreground">{closing.subtitle}</p>
-            <Button className="mt-8 h-11 px-6 text-sm" render={<Link href={closing.cta.href} />}>
+            <Button
+              className="mt-8 h-11 px-6 text-sm"
+              render={<MarketingLink placement="closing" href={closing.cta.href} />}
+            >
               {closing.cta.label}
               <ArrowRight className="size-4" />
             </Button>

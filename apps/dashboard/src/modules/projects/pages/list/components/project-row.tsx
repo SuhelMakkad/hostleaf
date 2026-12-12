@@ -3,6 +3,7 @@
 import { Globe } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import type { Label, Project } from '@/server/db/schema';
 import { formatRelativeTime } from '@/utils/format';
 import { siteUrl } from '@/utils/site-url';
@@ -32,6 +33,7 @@ export function ProjectRow({ project }: { project: Project & { labels: Label[] }
           <div className="hidden min-w-0 items-center gap-1 sm:flex">
             <a
               href={url}
+              onClick={() => track('site_opened')}
               target="_blank"
               rel="noreferrer"
               className="min-w-0 truncate font-mono hover:text-foreground"

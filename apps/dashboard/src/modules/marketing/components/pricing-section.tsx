@@ -1,9 +1,10 @@
 import { Button } from '@workspace/ui/components/button';
 import { Check } from 'lucide-react';
-import Link from 'next/link';
 import { routes } from '@/constants/routes';
 import { PLAN_LABELS, PLAN_SLUGS, type PlanSlug } from '@/lib/plan-limits';
 import { PLAN_PRICING, PLAN_TAGLINE, planFeatures } from '@/lib/pricing-features';
+import { MarketingLink } from '@/modules/marketing/components/marketing-link';
+import { PricingImpression } from '@/modules/marketing/components/pricing-impression';
 import { cn } from '@/utils/cn';
 
 const priceLabel = (plan: PlanSlug): string =>
@@ -12,6 +13,7 @@ const priceLabel = (plan: PlanSlug): string =>
 export const PricingSection = () => {
   return (
     <section id="pricing" className="sized-container py-20">
+      <PricingImpression />
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-medium tracking-widest text-primary uppercase">Pricing</p>
         <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance">
@@ -56,7 +58,7 @@ export const PricingSection = () => {
               <Button
                 className="mt-6 h-10"
                 variant={featured ? 'default' : 'outline'}
-                render={<Link href={routes.signup} />}
+                render={<MarketingLink placement="pricing" plan={plan} href={routes.signup} />}
               >
                 {plan === 'free' ? 'Get started' : `Choose ${PLAN_LABELS[plan]}`}
               </Button>

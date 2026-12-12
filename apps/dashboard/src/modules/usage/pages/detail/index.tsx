@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { formatBytes, formatCount, PLAN_LABELS, type PlanLimits } from '@/lib/plan-limits';
 
 /** Percentage filled for a metered resource. Unlimited (null) reads as 0 — the
@@ -65,6 +66,7 @@ export function UsagePage() {
         {plan !== 'pro' && (
           <Link
             href={routes.billing}
+            onClick={() => track('upgrade_clicked', { placement: 'usage' })}
             className="text-sm font-medium text-primary underline-offset-2 hover:underline"
           >
             View plans

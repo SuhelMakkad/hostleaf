@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useEffect, useState } from 'react';
 import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
+import { track } from '@/lib/analytics';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
 import { useSubdomainStatus } from '@/modules/projects/hooks/use-subdomain-status';
@@ -44,6 +45,7 @@ export function ChangeSubdomainDialog({
   const update = useMutation(
     trpc.project.updateSubdomain.mutationOptions({
       onSuccess: async (row) => {
+        if (row) track('subdomain_changed');
         await Promise.all([
           queryClient.invalidateQueries(trpc.project.byId.queryFilter({ id: project.id })),
           queryClient.invalidateQueries(trpc.project.list.queryFilter()),

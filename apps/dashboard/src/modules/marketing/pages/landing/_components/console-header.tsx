@@ -3,6 +3,7 @@ import { Terminal } from 'lucide-react';
 import Link from 'next/link';
 import { ModeToggle } from '@/components/theme-toggle';
 import { routes } from '@/constants/routes';
+import { MarketingLink } from '@/modules/marketing/components/marketing-link';
 import { BRAND_NAME, navLinks } from '@/modules/marketing/pages/landing/content';
 
 // Console-styled header. Server component; ModeToggle is its own client island.
@@ -27,16 +28,25 @@ export const ConsoleHeader = () => {
             size="sm"
             variant="ghost"
             className="hidden text-xs sm:inline-flex"
-            render={<Link href={l.href} />}
+            render={<MarketingLink placement="header" href={l.href} />}
           >
             {l.label}
           </Button>
         ))}
 
-        <Button size="sm" variant="ghost" className="text-xs" render={<Link href={routes.login} />}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-xs"
+          render={<MarketingLink placement="header" href={routes.login} />}
+        >
           Sign In
         </Button>
-        <Button size="sm" className="text-xs" render={<Link href={routes.signup} />}>
+        <Button
+          size="sm"
+          className="text-xs"
+          render={<MarketingLink placement="header" href={routes.signup} />}
+        >
           Start Free
         </Button>
         <ModeToggle />

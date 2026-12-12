@@ -5,6 +5,7 @@ import { Field, FieldDescription, FieldLabel } from '@workspace/ui/components/fi
 import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { env } from '@/utils/env';
 
 const HOST = env.NEXT_PUBLIC_SITE_HOST;
@@ -42,7 +43,10 @@ export function SubdomainUpgradeNotice({
           size="sm"
           className="self-start"
           render={<Link href={routes.billing} />}
-          onClick={onNavigate}
+          onClick={() => {
+            track('upgrade_clicked', { placement: context });
+            onNavigate?.();
+          }}
         >
           <Sparkles />
           Upgrade

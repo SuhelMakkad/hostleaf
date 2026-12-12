@@ -102,6 +102,11 @@ production. The Worker reads the first Host label as the subdomain.
 | `pnpm test`            | Run dashboard + Worker unit tests                            |
 | `pnpm typecheck`       | Typecheck both apps                                          |
 
+### Analytics
+
+See [GA4 reporting and rollout](docs/analytics.md) for the web stream settings,
+event definitions, activation funnel and release checks.
+
 ### Deployment
 
 - **Cloudflare:** create the R2 bucket and a KV namespace, paste the KV id into

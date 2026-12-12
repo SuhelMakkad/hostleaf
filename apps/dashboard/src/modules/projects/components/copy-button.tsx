@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@workspace/ui/component
 import { Check, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
+import { track } from '@/lib/analytics';
 
 export function CopyButton({ value, label = 'Copy' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -12,6 +13,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
+      track('site_url_copied');
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {

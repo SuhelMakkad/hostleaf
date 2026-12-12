@@ -7,6 +7,7 @@ import { Check, Tag } from 'lucide-react';
 import Link from 'next/link';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { LabelBadge } from '@/modules/labels/components/label-badge';
 import type { Label } from '@/server/db/schema';
 import { cn } from '@/utils/cn';
@@ -36,8 +37,22 @@ export function ProjectLabels({
       queryClient.invalidateQueries(trpc.label.list.queryFilter()),
     ]);
 
-  const assign = useMutation(trpc.label.assign.mutationOptions({ onSuccess: invalidate }));
-  const unassign = useMutation(trpc.label.unassign.mutationOptions({ onSuccess: invalidate }));
+  const assign = useMutation(
+    trpc.label.assign.mutationOptions({
+      onSuccess: () => {
+        track('label_assigned');
+        return invalidate();
+      },
+    })
+  );
+  const unassign = useMutation(
+    trpc.label.unassign.mutationOptions({
+      onSuccess: () => {
+        track('label_unassigned');
+        return invalidate();
+      },
+    })
+  );
   const pending = assign.isPending || unassign.isPending;
 
   const toggle = (labelId: string) => {

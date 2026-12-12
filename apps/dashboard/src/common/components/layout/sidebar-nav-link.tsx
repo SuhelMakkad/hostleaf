@@ -14,6 +14,7 @@ interface SidebarNavLinkProps {
   activePatterns?: string[];
   /** Tooltip text shown in the icon-rail collapsed state. Defaults to `label`. */
   tooltip?: string;
+  onClick?: () => void;
 }
 
 /**
@@ -28,6 +29,7 @@ export function SidebarNavLink({
   icon: Icon,
   activePatterns,
   tooltip,
+  onClick,
 }: SidebarNavLinkProps) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -38,7 +40,10 @@ export function SidebarNavLink({
         render={<Link href={href} />}
         isActive={isActivePath(pathname, activePatterns ?? [href])}
         tooltip={tooltip ?? label}
-        onClick={() => setOpenMobile(false)}
+        onClick={() => {
+          onClick?.();
+          setOpenMobile(false);
+        }}
       >
         <Icon />
         <span>{label}</span>

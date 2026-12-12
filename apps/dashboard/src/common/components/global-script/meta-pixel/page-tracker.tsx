@@ -10,14 +10,12 @@ import { metaPixelTrack } from '@/lib/meta-pixel';
  */
 export const RouteChangePageView = () => {
   const pathname = usePathname();
-  const initialLoad = useRef(true);
+  const lastPathname = useRef(pathname);
 
   useEffect(() => {
     // The base snippet already tracked the initial load.
-    if (initialLoad.current) {
-      initialLoad.current = false;
-      return;
-    }
+    if (lastPathname.current === pathname) return;
+    lastPathname.current = pathname;
     metaPixelTrack('PageView');
   }, [pathname]);
 

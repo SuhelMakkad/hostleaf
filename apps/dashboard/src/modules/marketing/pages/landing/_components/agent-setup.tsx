@@ -3,17 +3,23 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@workspace/ui/components/tabs';
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
-import { agentSetups, mcpSetup } from '@/modules/marketing/pages/landing/content';
+import { track } from '@/lib/analytics';
+import {
+  agentSetups,
+  mcpSetup,
+  type AgentSetup as Setup,
+} from '@/modules/marketing/pages/landing/content';
 import { WindowChrome } from './window-chrome';
 
 // Inline copy button — mirrors the pattern in live-url.tsx so this component
 // stays free of the sonner/Tooltip deps the projects CopyButton pulls in.
-const CopyButton = ({ value }: { value: string }) => {
+const CopyButton = ({ value, agent }: { value: string; agent: Setup['id'] }) => {
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
+      track('mcp_setup_copied', { agent });
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -48,7 +54,7 @@ export const AgentSetup = () => {
 
         {agentSetups.map(({ id, file, code, after }) => (
           <TabsContent key={id} value={id} className="space-y-3">
-            <WindowChrome label={file} trailing={<CopyButton value={code} />}>
+            <WindowChrome label={file} trailing={<CopyButton value={code} agent={id} />}>
               <pre className="overflow-x-auto bg-card p-4 font-mono text-xs leading-relaxed text-foreground sm:p-5">
                 {code}
               </pre>

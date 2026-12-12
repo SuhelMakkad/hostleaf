@@ -12,6 +12,7 @@ import { ExternalLink, FolderOpen, MoreVertical, Pencil, Trash2 } from 'lucide-r
 import { useState } from 'react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { DeleteProjectDialog } from '@/modules/projects/components/delete-project-dialog';
 import type { Label, Project } from '@/server/db/schema';
 import { siteUrl } from '@/utils/site-url';
@@ -43,7 +44,11 @@ export function ProjectActionsMenu({ project }: { project: Project & { labels: L
             <Pencil />
             Edit
           </DropdownMenuItem>
-          <DropdownMenuItem render={<a href={url} target="_blank" rel="noreferrer" />}>
+          <DropdownMenuItem
+            render={
+              <a href={url} onClick={() => track('site_opened')} target="_blank" rel="noreferrer" />
+            }
+          >
             <ExternalLink />
             Open site
           </DropdownMenuItem>

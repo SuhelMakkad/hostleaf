@@ -1,6 +1,6 @@
 import { Terminal } from 'lucide-react';
-import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { MarketingLink } from '@/modules/marketing/components/marketing-link';
 import { BRAND_NAME, footerTagline, navLinks } from '@/modules/marketing/pages/landing/content';
 import { ThemeSwitcher } from './theme-switcher';
 
@@ -23,13 +23,22 @@ export const MarketingFooter = () => {
             Product
           </span>
           {navLinks.map((l) => (
-            <Link key={l.href} href={l.href} className="w-fit hover:text-primary">
+            <MarketingLink
+              placement="footer"
+              key={l.href}
+              href={l.href}
+              className="w-fit hover:text-primary"
+            >
               {l.label}
-            </Link>
+            </MarketingLink>
           ))}
-          <Link href={routes.signup} className="w-fit hover:text-primary">
+          <MarketingLink
+            placement="footer"
+            href={routes.signup}
+            className="w-fit hover:text-primary"
+          >
             Sign up
-          </Link>
+          </MarketingLink>
         </div>
 
         <div className="flex flex-col gap-2 text-xs">

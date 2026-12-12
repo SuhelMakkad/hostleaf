@@ -104,8 +104,8 @@ export function getAuthorizationUrl(provider: AuthProvider, state?: string): str
  * so the caller can fire the one-time `sign_up` analytics event.
  */
 export async function completeLogin(
-  code: string,
-): Promise<{ user: SessionUser; isNewUser: boolean }> {
+  code: string
+): Promise<{ user: SessionUser; isNewUser: boolean; method: AuthProvider | 'social' }> {
   const auth = await workos.userManagement.authenticateWithCode({
     code,
     session: { sealSession: true, cookiePassword: env.WORKOS_COOKIE_PASSWORD },
@@ -137,7 +137,10 @@ export async function completeLogin(
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, auth.sealedSession, cookieOptions);
 
-  return { user: toSessionUser(auth.user), isNewUser };
+  const provider = 'authenticationMethod' in auth ? auth.authenticationMethod : null;
+  const method =
+    provider === PROVIDERS.google ? 'google' : provider === PROVIDERS.github ? 'github' : 'social';
+  return { user: toSessionUser(auth.user), isNewUser, method };
 }
 
 /**
