@@ -5,6 +5,7 @@ import type { PlanSlug } from '@/lib/plan-limits';
 import { db } from '@/server/db';
 import { subscriptions } from '@/server/db/schema';
 import { BILLING_CATALOG, findPrice } from '@/server/features/billing/catalog';
+import { checkoutAnalytics } from '@/server/features/billing/checkout-analytics';
 import { getOrCreateStripeCustomer } from '@/server/features/billing/customer';
 import { isBillingEnabled, stripe } from '@/server/features/billing/stripe';
 import { getOwnerUsage } from '@/server/features/projects';
@@ -76,7 +77,39 @@ export const billingRouter = createTRPCRouter({
           message: 'Could not start checkout.',
         });
       }
-      return { url: session.url };
+      return { url: session.url, sessionId: session.id };
+    }),
+
+  // POST keeps the Stripe reference out of query strings. A success URL alone
+  // is not evidence of a paid subscription or ownership of a checkout.
+  verifyCheckout: userProcedure
+    .input(
+      z.object({
+        sessionId: z
+          .string()
+          .max(255)
+          .regex(/^cs_(test|live)_[a-zA-Z0-9]+$/),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!isBillingEnabled()) return null;
+      const row = await db.query.subscriptions.findFirst({
+        where: eq(subscriptions.email, ctx.user.email.trim().toLowerCase()),
+        columns: { stripeCustomerId: true },
+      });
+      if (!row?.stripeCustomerId) return null;
+      const session = await stripe().checkout.sessions.retrieve(input.sessionId, {
+        expand: ['line_items'],
+      });
+      // Hostleaf sells a single subscription per checkout. Never attribute the
+      // total of a mixed cart to its first item.
+      const items = session.line_items;
+      if (!items || items.has_more || items.data.length !== 1 || items.data[0].quantity !== 1) {
+        return null;
+      }
+      const priceId = items.data[0].price?.id;
+      const entry = BILLING_CATALOG.find((item) => item.priceId === priceId);
+      return checkoutAnalytics(session, row.stripeCustomerId, entry);
     }),
 
   // Create a Stripe Billing Portal session so the user can manage/cancel.

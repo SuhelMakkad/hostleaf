@@ -7,6 +7,7 @@ import {
 import { TRPCClientError } from '@trpc/client';
 import { toast } from 'sonner';
 import superjson from 'superjson';
+import { track } from '@/lib/analytics';
 import { featureGateCauseOf } from '@/lib/feature-gate';
 import { openUpgradeDialog } from '@/stores/upgrade-dialog';
 import { getDisplayErrorMessage } from '@/utils/error-message';
@@ -33,6 +34,7 @@ const handleMutationError = (
 ): void => {
   const gate = gateCauseOf(error);
   if (gate) {
+    track('upgrade_prompt_viewed', { feature: gate.feature, minimum_plan: gate.minimumPlan });
     openUpgradeDialog({
       cause: gate,
       message: getDisplayErrorMessage(error, 'Upgrade to unlock this.'),

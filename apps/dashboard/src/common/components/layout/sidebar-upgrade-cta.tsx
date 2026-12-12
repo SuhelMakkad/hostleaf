@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { usePlan } from '@/hooks/use-plan';
 import { SidebarNavLink } from '@/components/layout/sidebar-nav-link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 
 /**
  * Upsell shown in the sidebar footer to Free users only. Hidden for paid plans
@@ -20,6 +21,7 @@ export function SidebarUpgradeCta() {
     <SidebarNavLink
       href={routes.billing}
       label="Upgrade plan"
+      onClick={() => track('upgrade_clicked', { placement: 'sidebar' })}
       icon={Sparkles}
       tooltip="Upgrade your plan"
     />

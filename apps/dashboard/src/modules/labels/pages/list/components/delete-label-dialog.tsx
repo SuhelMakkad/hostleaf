@@ -17,6 +17,7 @@ import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
+import { track } from '@/lib/analytics';
 
 export function DeleteLabelDialog({ label }: { label: { id: string; name: string } }) {
   const trpc = useTRPC();
@@ -26,6 +27,7 @@ export function DeleteLabelDialog({ label }: { label: { id: string; name: string
   const remove = useMutation(
     trpc.label.delete.mutationOptions({
       onSuccess: async () => {
+        track('label_deleted');
         // The label list (with counts) and every project's label set may change.
         await Promise.all([
           queryClient.invalidateQueries(trpc.label.list.queryFilter()),

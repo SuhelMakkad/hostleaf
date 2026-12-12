@@ -62,7 +62,7 @@ export const mcpSetup = {
 
 export type AgentSetup = {
   /** Tab value + key. */
-  id: string;
+  id: 'claude-code' | 'cursor' | 'codex' | 'other';
   /** Tab label. */
   label: string;
   /** Shown in the snippet window title bar (filename or context). */

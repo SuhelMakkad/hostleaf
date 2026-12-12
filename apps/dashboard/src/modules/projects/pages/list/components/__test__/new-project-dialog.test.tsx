@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
@@ -15,6 +15,12 @@ vi.mock('@/modules/projects/hooks/use-subdomain-status', () => ({
     raw.trim() === '' ? { state: 'idle' } : status.current,
 }));
 
+const { create, track } = vi.hoisted(() => ({ create: vi.fn(), track: vi.fn() }));
+vi.mock('@/lib/analytics', () => ({ track }));
+vi.mock('@/modules/projects/components/emoji-picker-button', () => ({
+  EmojiPickerButton: () => null,
+}));
+
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 // These tests cover the paid path where the user can choose a subdomain; stub
@@ -27,7 +33,7 @@ vi.mock('@/hooks/use-plan', () => ({
 vi.mock('@/components/providers/trpc', () => ({
   useTRPC: () => ({
     project: {
-      create: { mutationOptions: (opts: unknown) => opts ?? {} },
+      create: { mutationOptions: (opts: object) => ({ ...opts, mutationFn: create }) },
       list: { queryFilter: () => ({ queryKey: ['project', 'list'] }) },
     },
   }),
@@ -137,4 +143,31 @@ describe('NewProjectDialog subdomain seeding', () => {
     expect(subdomainInput().value).toBe('');
     expect(subdomainInput().readOnly).toBe(true);
   });
+});
+
+describe('Project creation analytics', () => {
+  it.each(['success', 'failure'])(
+    'tracks one attempt and one %s without the project details',
+    async (outcome) => {
+      if (outcome === 'success')
+        create.mockResolvedValueOnce({ id: 'private-id', name: 'Private' });
+      else create.mockRejectedValueOnce(new Error('Private details'));
+
+      const user = userEvent.setup();
+      renderDialog(<NewProjectDialog />);
+      await openDialog(user);
+      expect(track.mock.calls).toEqual([['project_create_opened']]);
+      await user.type(screen.getByLabelText('Name'), 'Private');
+      await user.click(screen.getByRole('button', { name: 'Create project' }));
+      await waitFor(() =>
+        expect(track.mock.calls).toEqual([
+          ['project_create_opened'],
+          ['project_create_started'],
+          outcome === 'success'
+            ? ['project_created', { subdomain_type: 'custom' }]
+            : ['project_create_failed'],
+        ])
+      );
+    }
+  );
 });

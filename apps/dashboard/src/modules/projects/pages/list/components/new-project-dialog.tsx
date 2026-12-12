@@ -21,7 +21,7 @@ import { useRouter } from 'next/navigation';
 import { usePlan } from '@/hooks/use-plan';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
-import { trackProjectCreated } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { SubdomainField } from '@/modules/projects/components/subdomain-field';
 import { SubdomainUpgradeNotice } from '@/modules/projects/components/subdomain-upgrade-notice';
@@ -74,17 +74,23 @@ export function NewProjectDialog({ className }: { className?: string }) {
 
   const create = useMutation(
     trpc.project.create.mutationOptions({
-      onSuccess: async (project) => {
+      onSuccess: async (project, variables) => {
+        if (!project) {
+          track('project_create_failed');
+          toast.error('Could not create the project.');
+          return;
+        }
+        track('project_created', { subdomain_type: variables.subdomain ? 'custom' : 'generated' });
         await queryClient.invalidateQueries(trpc.project.list.queryFilter());
-        toast.success(`Created “${project?.name}”.`);
+        toast.success(`Created “${project.name}”.`);
         setOpen(false);
         reset();
-        if (project) {
-          trackProjectCreated(project.id);
-          router.push(routes.project(project.id));
-        }
+        router.push(routes.project(project.id));
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => {
+        track('project_create_failed');
+        toast.error(error.message);
+      },
     })
   );
 
@@ -101,6 +107,7 @@ export function NewProjectDialog({ className }: { className?: string }) {
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || subdomainBlocks) return;
+    track('project_create_started');
     create.mutate({
       name: name.trim(),
       subdomain: canChooseSubdomain ? subdomain.trim() || undefined : undefined,
@@ -113,7 +120,8 @@ export function NewProjectDialog({ className }: { className?: string }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) reset();
+        if (next) track('project_create_opened');
+        else reset();
       }}
     >
       <DialogTrigger

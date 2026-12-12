@@ -9,6 +9,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useTRPC } from '@/components/providers/trpc';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { CopyButton } from '@/modules/projects/components/copy-button';
 import { EmojiPickerButton } from '@/modules/projects/components/emoji-picker-button';
 import { formatRelativeTime } from '@/utils/format';
@@ -82,6 +83,7 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
                 <div className="mt-2 flex items-center gap-1">
                   <a
                     href={url}
+                    onClick={() => track('site_opened')}
                     target="_blank"
                     rel="noreferrer"
                     className="font-mono text-xs text-foreground/80 hover:text-foreground"
@@ -115,7 +117,14 @@ export function ProjectDetailPage({ projectId }: { projectId: string }) {
               <Button
                 variant="outline"
                 size="sm"
-                render={<a href={url} target="_blank" rel="noreferrer" />}
+                render={
+                  <a
+                    href={url}
+                    onClick={() => track('site_opened')}
+                    target="_blank"
+                    rel="noreferrer"
+                  />
+                }
               >
                 <ExternalLink />
                 Open site

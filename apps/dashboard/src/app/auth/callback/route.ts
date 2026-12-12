@@ -1,7 +1,10 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { type NextRequest } from 'next/server';
+import { AUTH_EVENT_COOKIE, SECURE_AUTH_EVENT } from '@/constants/analytics';
 import { routes } from '@/constants/routes';
 import { completeLogin, SuspendedError } from '@/server/auth';
+import { env } from '@/utils/env';
 
 /**
  * OAuth callback. WorkOS redirects here after the user authorizes with Google or
@@ -20,23 +23,34 @@ function safeNext(raw: string | null): string {
   return raw;
 }
 
-/** Append `welcome=1` to a same-site path so the dashboard fires `sign_up` once. */
-function withWelcomeParam(path: string): string {
-  const url = new URL(path, 'http://localhost');
-  url.searchParams.set('welcome', '1');
-  return `${url.pathname}${url.search}`;
+async function recordAuth(event: 'login' | 'sign_up' | 'login_failed', method = 'social') {
+  if (!env.NEXT_PUBLIC_GA_ID && !(env.NEXT_PUBLIC_META_PIXEL_ID && event === 'sign_up')) return;
+  try {
+    (await cookies()).set(AUTH_EVENT_COOKIE, `${event}.${method}`, {
+      path: '/',
+      secure: SECURE_AUTH_EVENT,
+      sameSite: 'lax',
+      maxAge: 120,
+    });
+  } catch {
+    // Losing an analytics event must never prevent the OAuth redirect.
+  }
 }
 
 export async function GET(req: NextRequest): Promise<never> {
   const code = req.nextUrl.searchParams.get('code');
   const next = safeNext(req.nextUrl.searchParams.get('state'));
 
-  if (!code) redirect(routes.login);
+  if (!code) {
+    if (req.nextUrl.searchParams.has('error')) await recordAuth('login_failed');
+    redirect(routes.login);
+  }
 
   let result: Awaited<ReturnType<typeof completeLogin>>;
   try {
     result = await completeLogin(code);
   } catch (error) {
+    await recordAuth('login_failed');
     if (error instanceof SuspendedError) {
       redirect(`${routes.login}?error=suspended`);
     }
@@ -44,5 +58,6 @@ export async function GET(req: NextRequest): Promise<never> {
     redirect(`${routes.login}?error=auth_failed`);
   }
 
-  redirect(result.isNewUser ? withWelcomeParam(next) : next);
+  await recordAuth(result.isNewUser ? 'sign_up' : 'login', result.method);
+  redirect(next);
 }

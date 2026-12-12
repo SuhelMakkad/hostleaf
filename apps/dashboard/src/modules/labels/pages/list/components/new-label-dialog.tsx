@@ -19,7 +19,7 @@ import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTRPC } from '@/components/providers/trpc';
 import { DEFAULT_LABEL_COLOR, LABEL_COLOR_CLASSES, LABEL_COLORS } from '@/constants/label';
-import { trackLabelCreated } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 import { cn } from '@/utils/cn';
 import { LABEL_NAME_MAX_LENGTH } from '@/utils/label';
 
@@ -35,7 +35,7 @@ export function NewLabelDialog() {
       onSuccess: async (label) => {
         await queryClient.invalidateQueries(trpc.label.list.queryFilter());
         toast.success(`Created “${label?.name}”.`);
-        trackLabelCreated();
+        track('label_created');
         setOpen(false);
         setName('');
         setColor(DEFAULT_LABEL_COLOR);

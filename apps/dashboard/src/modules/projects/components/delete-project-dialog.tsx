@@ -14,7 +14,7 @@ import {
 import { toast } from 'sonner';
 import { useRouter } from 'next/navigation';
 import { useTRPC } from '@/components/providers/trpc';
-import { trackProjectDeleted } from '@/lib/analytics';
+import { track } from '@/lib/analytics';
 
 export function DeleteProjectDialog({
   project,
@@ -37,7 +37,7 @@ export function DeleteProjectDialog({
       onSuccess: async () => {
         await queryClient.invalidateQueries(trpc.project.list.queryFilter());
         toast.success(`Deleted “${project.name}”.`);
-        trackProjectDeleted(project.id);
+        track('project_deleted');
         onOpenChange(false);
         if (redirectTo) router.push(redirectTo);
       },

@@ -3,6 +3,7 @@
 import { Globe } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { CopyButton } from '@/modules/projects/components/copy-button';
 import type { Label, Project } from '@/server/db/schema';
 import { cn } from '@/utils/cn';
@@ -36,6 +37,7 @@ export function ProjectCard({ project }: { project: Project & { labels: Label[] 
       <div className="mt-3 flex items-center gap-1">
         <a
           href={url}
+          onClick={() => track('site_opened')}
           target="_blank"
           rel="noreferrer"
           className={cn(

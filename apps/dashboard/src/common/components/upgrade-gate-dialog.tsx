@@ -12,6 +12,7 @@ import {
 import { Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { routes } from '@/constants/routes';
+import { track } from '@/lib/analytics';
 import { closeUpgradeDialog, useUpgradeDialog } from '@/stores/upgrade-dialog';
 
 /**
@@ -21,7 +22,7 @@ import { closeUpgradeDialog, useUpgradeDialog } from '@/stores/upgrade-dialog';
  * to the billing page; the page itself runs checkout.
  */
 export function UpgradeGateDialog() {
-  const { open, message } = useUpgradeDialog();
+  const { open, message, cause } = useUpgradeDialog();
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && closeUpgradeDialog()}>
@@ -39,7 +40,13 @@ export function UpgradeGateDialog() {
           <Button variant="ghost" type="button" onClick={closeUpgradeDialog}>
             Maybe later
           </Button>
-          <Button render={<Link href={routes.billing} />} onClick={closeUpgradeDialog}>
+          <Button
+            render={<Link href={routes.billing} />}
+            onClick={() => {
+              track('upgrade_clicked', { placement: 'dialog', feature: cause?.feature });
+              closeUpgradeDialog();
+            }}
+          >
             View plans
           </Button>
         </DialogFooter>

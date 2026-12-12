@@ -12,18 +12,14 @@ import {
 } from '@workspace/ui/components/card';
 import { Check, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTRPC } from '@/components/providers/trpc';
-import {
-  trackBillingPortalOpened,
-  trackCheckoutCancelled,
-  trackCheckoutCompleted,
-  trackCheckoutStarted,
-} from '@/lib/analytics';
+import { track, trackCheckoutCompleted, trackCheckoutStarted } from '@/lib/analytics';
 import { PLAN_LABELS, PLAN_SLUGS, type PlanSlug } from '@/lib/plan-limits';
 import { PLAN_PRICING, PLAN_TAGLINE, planFeatures, type PaidPlan } from '@/lib/pricing-features';
 import { cn } from '@/utils/cn';
+import { rememberCheckout, takeCheckout } from './checkout-return';
 
 type Cadence = 'monthly' | 'annual';
 
@@ -38,24 +34,43 @@ export function BillingPage() {
 
   const { data, isPending } = useQuery(trpc.billing.getSubscription.queryOptions());
 
-  // Surface the checkout return state once, then strip the query param.
+  const { mutate: verifyCheckout } = useMutation(
+    trpc.billing.verifyCheckout.mutationOptions({
+      meta: { silent: true },
+      onSuccess: (receipt) => {
+        if (!receipt) return;
+        trackCheckoutCompleted(receipt);
+        toast.success('Subscription updated. Welcome aboard!');
+      },
+      onSettled: () => queryClient.invalidateQueries(trpc.billing.getSubscription.queryFilter()),
+    })
+  );
+
+  const handled = useRef(false);
+  const status = searchParams.get('checkout');
   useEffect(() => {
-    const status = searchParams.get('checkout');
-    if (!status) return;
+    if (!status) {
+      handled.current = false;
+      return;
+    }
+    if (handled.current || (status !== 'success' && status !== 'cancelled')) return;
+    handled.current = true;
+    const sessionId = takeCheckout();
     if (status === 'success') {
-      toast.success('Subscription updated. Welcome aboard!');
-      trackCheckoutCompleted();
-      void queryClient.invalidateQueries(trpc.billing.getSubscription.queryFilter());
-    } else if (status === 'cancelled') {
+      if (sessionId) verifyCheckout({ sessionId });
+      else void queryClient.invalidateQueries(trpc.billing.getSubscription.queryFilter());
+    } else if (sessionId) {
       toast('Checkout cancelled.');
-      trackCheckoutCancelled();
+      track('checkout_cancelled');
     }
     router.replace('/billing');
-  }, [searchParams, router, queryClient, trpc]);
+  }, [status, router, queryClient, trpc, verifyCheckout]);
 
   const checkout = useMutation(
     trpc.billing.createCheckoutSession.mutationOptions({
-      onSuccess: ({ url }, variables) => {
+      onError: (_error, { plan, cadence }) => track('checkout_failed', { plan, cadence }),
+      onSuccess: ({ url, sessionId }, variables) => {
+        rememberCheckout(sessionId);
         trackCheckoutStarted(variables.plan, variables.cadence);
         window.location.assign(url);
       },
@@ -64,7 +79,7 @@ export function BillingPage() {
   const portal = useMutation(
     trpc.billing.createPortalSession.mutationOptions({
       onSuccess: ({ url }) => {
-        trackBillingPortalOpened();
+        track('billing_portal_opened');
         window.location.assign(url);
       },
     })

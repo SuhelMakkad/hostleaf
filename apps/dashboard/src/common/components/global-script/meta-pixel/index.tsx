@@ -4,7 +4,7 @@ import { RouteChangePageView } from './page-tracker';
  * Meta (Facebook) Pixel. The base snippet is a plain inline script (same
  * pattern as ColorThemeScript) so the `fbq` queueing stub is in the initial
  * HTML and exists before hydration — events fired from early effects (e.g.
- * the `?welcome=1` signup flow) queue instead of dropping. Only the stub runs
+ * the post-login signup flow) queue instead of dropping. Only the stub runs
  * inline; the fbevents.js download stays async.
  */
 export const MetaPixel = ({ pixelId }: { pixelId: string }) => (

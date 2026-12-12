@@ -13,6 +13,7 @@ import {
 } from '@workspace/ui/components/alert-dialog';
 import { toast } from 'sonner';
 import { useTRPC } from '@/components/providers/trpc';
+import { track } from '@/lib/analytics';
 
 export function DeleteFileDialog({
   projectId,
@@ -30,6 +31,7 @@ export function DeleteFileDialog({
   const remove = useMutation(
     trpc.project.deleteFile.mutationOptions({
       onSuccess: async (_data, vars) => {
+        track('file_deleted');
         await queryClient.invalidateQueries(trpc.project.files.queryFilter({ id: projectId }));
         toast.success(`Deleted ${vars.path}.`);
         onOpenChange(false);
